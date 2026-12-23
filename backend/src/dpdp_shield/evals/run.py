@@ -2,9 +2,10 @@
 
 Usage:
     uv run python -m dpdp_shield.evals.run --set dev
+    uv run python -m dpdp_shield.evals.run --set dev --baseline presidio
 
 No LLM or network calls are made. Predictions come from registered
-detectors (empty for now) plus an optional local Presidio baseline.
+detectors ("ours") plus an optional local Presidio baseline.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 from dpdp_shield.core.config import settings
 from dpdp_shield.domain.models import Span
 from dpdp_shield.evals.metrics import PredSpan, evaluate_kind
+from dpdp_shield.evals.presidio import analyze, is_available
 from dpdp_shield.registry import build_detectors
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
@@ -23,6 +25,15 @@ DEV_FILE = BACKEND_DIR / "data" / "dev" / "messages.jsonl"
 REPORT_DIR = BACKEND_DIR / "reports"
 
 KINDS = ("aadhaar", "pan", "phone", "upi", "bank", "email")
+
+# Map Presidio entity types to our PII kinds. Presidio only natively covers
+# a subset of our kinds; anything unmapped is ignored for baseline scoring.
+PRESIDIO_KIND_MAP = {
+    "PHONE_NUMBER": "phone",
+    "EMAIL_ADDRESS": "email",
+}
+
+REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def load_gold(path: Path) -> list[dict]:
@@ -50,24 +61,28 @@ def predict_spans(text: str, detectors) -> list[PredSpan]:
     return preds
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Score PII detection recall/precision")
-    parser.add_argument("--set", default="dev", help="Dataset name (dev)")
-    args = parser.parse_args()
+def presidio_spans(text: str) -> list[PredSpan]:
+    """Run the local Presidio baseline on ``text``."""
+    preds: list[PredSpan] = []
+    for s in analyze(text):
+        kind = PRESIDIO_KIND_MAP.get(s.kind.upper())
+        if kind is None:
+            continue
+        preds.append(PredSpan(s.start, s.end, kind))
+    return preds
 
-    detectors = build_detectors(settings)
-    messages = load_gold(DEV_FILE)
 
-    # Precompute predictions once per message.
-    message_preds = {msg["id"]: predict_spans(msg["text"], detectors) for msg in messages}
-
-    results = {}
+def evaluate_predictions(
+    messages: list[dict], predict_fn
+) -> dict[str, dict]:
+    """Compute per-kind metrics for a prediction function."""
+    results: dict[str, dict] = {}
     for kind in sorted(KINDS):
         all_gold: list[Span] = []
         all_pred: list[PredSpan] = []
         for msg in messages:
             all_gold.extend([s for s in gold_spans(msg) if s.kind == kind])
-            all_pred.extend([p for p in message_preds[msg["id"]] if p.kind == kind])
+            all_pred.extend([p for p in predict_fn(msg["text"]) if p.kind == kind])
         m = evaluate_kind(all_gold, all_pred, kind)
         results[kind] = {
             "tp": m.tp,
@@ -77,8 +92,11 @@ def main() -> None:
             "recall": round(m.recall, 4),
             "f1": round(m.f1, 4),
         }
+    return results
 
-    # Print table.
+
+def print_table(title: str, results: dict[str, dict]) -> None:
+    print(f"\n{title}")
     print(f"{'kind':<10} {'precision':>10} {'recall':>8} {'f1':>8} {'tp':>4} {'fp':>4} {'fn':>4}")
     for kind, r in results.items():
         print(
@@ -86,9 +104,39 @@ def main() -> None:
             f"{r['f1']:>8} {r['tp']:>4} {r['fp']:>4} {r['fn']:>4}"
         )
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Score PII detection recall/precision")
+    parser.add_argument("--set", default="dev", help="Dataset name (dev)")
+    parser.add_argument(
+        "--baseline",
+        choices=["presidio"],
+        help="Optional local baseline to also score",
+    )
+    args = parser.parse_args()
+
+    detectors = build_detectors(settings)
+    messages = load_gold(DEV_FILE)
+
+    report: dict = {"set": args.set}
+
+    # Ours (registered detectors).
+    ours = evaluate_predictions(
+        messages, lambda text: predict_spans(text, detectors)
+    )
+    report["results"] = ours
+    print_table("Ours (registered detectors)", ours)
+
+    # Optional baseline.
+    if args.baseline == "presidio":
+        if not is_available():
+            print("\nPresidio not installed; skipping baseline.")
+        else:
+            base = evaluate_predictions(messages, presidio_spans)
+            report["baseline"] = base
+            print_table("Baseline (Presidio)", base)
+
     # Save report.
-    REPORT_DIR.mkdir(exist_ok=True)
-    report = {"set": args.set, "results": results}
     report_path = REPORT_DIR / f"{args.set}_report.json"
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
