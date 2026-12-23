@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.build/
+.coverage/
+.pytest_cache/
+.tox/
+
+# Virtual environments
+.venv/
+venv/
+.env
+
+# uv
+uv.lock
+
+# OS
+.DS_Store
