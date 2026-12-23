@@ -16,5 +16,8 @@ venv/
 # uv
 uv.lock
 
+# Eval reports (regenerable artifacts)
+reports/
+
 # OS
 .DS_Store
