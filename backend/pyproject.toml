@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings",
     "uvicorn",
     "httpx",
+    "httpx2>=2.14.0",
 ]
 
 [project.scripts]

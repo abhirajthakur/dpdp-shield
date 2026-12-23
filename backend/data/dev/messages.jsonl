@@ -1,0 +1,200 @@
+{"id": "dev-0001", "text": "bank detail account 5566778899 IFSC HDFC0005678", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "5566778899"}, {"start": 36, "end": 47, "kind": "bank", "text": "HDFC0005678"}], "kind": "bank", "messy": false}
+{"id": "dev-0002", "text": "bhai mera aadhar no 2 4 6 8 1 3 5 7 2 4 6 8 hai", "spans": [{"start": 20, "end": 43, "kind": "aadhaar", "text": "2 4 6 8 1 3 5 7 2 4 6 8"}], "kind": "aadhaar", "messy": true}
+{"id": "dev-0003", "text": "bank account 1234567890 hai IFSC SBIN0001234", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "1234567890"}, {"start": 33, "end": 44, "kind": "bank", "text": "SBIN0001234"}], "kind": "bank", "messy": false}
+{"id": "dev-0004", "text": "mere phone number 8888888888 hai", "spans": [{"start": 18, "end": 28, "kind": "phone", "text": "8888888888"}], "kind": "phone", "messy": false}
+{"id": "dev-0005", "text": "meri email id abc@xyz.com hai", "spans": [{"start": 14, "end": 25, "kind": "email", "text": "abc@xyz.com"}], "kind": "email", "messy": false}
+{"id": "dev-0006", "text": "call karo 8901234567 par bhai", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "8901234567"}], "kind": "phone", "messy": false}
+{"id": "dev-0007", "text": "utr number UTR1122334455 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0008", "text": "meri upi rahul@upi hai bhai", "spans": [{"start": 9, "end": 18, "kind": "upi", "text": "rahul@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0009", "text": "meri email id a b c @ x y z . c o m hai", "spans": [{"start": 14, "end": 35, "kind": "email", "text": "a b c @ x y z . c o m"}], "kind": "email", "messy": true}
+{"id": "dev-0010", "text": "upi id sneha@okaxis pe paise bhejo", "spans": [{"start": 7, "end": 19, "kind": "upi", "text": "sneha@okaxis"}], "kind": "upi", "messy": false}
+{"id": "dev-0011", "text": "meri contact number 9123456789 hai", "spans": [{"start": 20, "end": 30, "kind": "phone", "text": "9123456789"}], "kind": "phone", "messy": false}
+{"id": "dev-0012", "text": "call karo 9 9 8 8 7 7 6 6 5 5 par bhai", "spans": [{"start": 10, "end": 29, "kind": "phone", "text": "9 9 8 8 7 7 6 6 5 5"}], "kind": "phone", "messy": true}
+{"id": "dev-0013", "text": "mera aadhar number 5555 6666 7777 hai bhai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "5555 6666 7777"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0014", "text": "upi id pooja@upi pe paise bhejo", "spans": [{"start": 7, "end": 16, "kind": "upi", "text": "pooja@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0015", "text": "bhai mera aadhar no 4321 8765 4321 hai", "spans": [{"start": 20, "end": 34, "kind": "aadhaar", "text": "4321 8765 4321"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0016", "text": "call karo 9988776655 par bhai", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "9988776655"}], "kind": "phone", "messy": false}
+{"id": "dev-0017", "text": "mere email demo@sample.net pe contact karo", "spans": [{"start": 11, "end": 26, "kind": "email", "text": "demo@sample.net"}], "kind": "email", "messy": false}
+{"id": "dev-0018", "text": "call karo 7766554433 par bhai", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "7766554433"}], "kind": "phone", "messy": false}
+{"id": "dev-0019", "text": "mera order id ₹2500 hai bhai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0020", "text": "meri email id test@demo.org hai", "spans": [{"start": 14, "end": 27, "kind": "email", "text": "test@demo.org"}], "kind": "email", "messy": false}
+{"id": "dev-0021", "text": "phone 8888888888 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "8888888888"}], "kind": "phone", "messy": false}
+{"id": "dev-0022", "text": "meri email id sample@fake.in hai", "spans": [{"start": 14, "end": 28, "kind": "email", "text": "sample@fake.in"}], "kind": "email", "messy": false}
+{"id": "dev-0023", "text": "pan number ABCDE1234F hai bhai", "spans": [{"start": 11, "end": 21, "kind": "pan", "text": "ABCDE1234F"}], "kind": "pan", "messy": false}
+{"id": "dev-0024", "text": "email par abc@xyz.com bhejo bhai", "spans": [{"start": 10, "end": 21, "kind": "email", "text": "abc@xyz.com"}], "kind": "email", "messy": false}
+{"id": "dev-0025", "text": "mere email demo@sample.net pe contact karo", "spans": [{"start": 11, "end": 26, "kind": "email", "text": "demo@sample.net"}], "kind": "email", "messy": false}
+{"id": "dev-0026", "text": "mere phone number 8888888888 hai", "spans": [{"start": 18, "end": 28, "kind": "phone", "text": "8888888888"}], "kind": "phone", "messy": false}
+{"id": "dev-0027", "text": "meri upi neha@upi hai bhai", "spans": [{"start": 9, "end": 17, "kind": "upi", "text": "neha@upi"}], "kind": "upi", "messy": true}
+{"id": "dev-0028", "text": "payment utr ₹5000 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0029", "text": "aadhar 2468 1357 2468 verify karna hai", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "2468 1357 2468"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0030", "text": "meri contact number 7766554433 hai", "spans": [{"start": 20, "end": 30, "kind": "phone", "text": "7766554433"}], "kind": "phone", "messy": false}
+{"id": "dev-0031", "text": "mera order id txn_778899 hai bhai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0032", "text": "order #order #12345 pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0033", "text": "pan FGHIJ2222N verify karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "FGHIJ2222N"}], "kind": "pan", "messy": false}
+{"id": "dev-0034", "text": "bhai mera aadhar no 1111 2222 3333 hai", "spans": [{"start": 20, "end": 34, "kind": "aadhaar", "text": "1111 2222 3333"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0035", "text": "email par test@demo.org bhejo bhai", "spans": [{"start": 10, "end": 23, "kind": "email", "text": "test@demo.org"}], "kind": "email", "messy": false}
+{"id": "dev-0036", "text": "amount ₹5000 rupees hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0037", "text": "mere bank account 2233445566 hai", "spans": [{"start": 18, "end": 28, "kind": "bank", "text": "2233445566"}], "kind": "bank", "messy": false}
+{"id": "dev-0038", "text": "order #₹2500 pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0039", "text": "transaction id ₹2500 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0040", "text": "pan card PQRST5432L update karo", "spans": [{"start": 9, "end": 19, "kind": "pan", "text": "PQRST5432L"}], "kind": "pan", "messy": false}
+{"id": "dev-0041", "text": "aadhar 1212 1212 1212 link kar do account se", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "1212 1212 1212"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0042", "text": "upi id pooja@upi pe paise bhejo", "spans": [{"start": 7, "end": 16, "kind": "upi", "text": "pooja@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0043", "text": "email id user@example.com update kar do", "spans": [{"start": 9, "end": 25, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": false}
+{"id": "dev-0044", "text": "email id test@demo.org update kar do", "spans": [{"start": 9, "end": 22, "kind": "email", "text": "test@demo.org"}], "kind": "email", "messy": false}
+{"id": "dev-0045", "text": "mere aadhar mein १२१२ १२१२ १२१२ daalo", "spans": [{"start": 17, "end": 31, "kind": "aadhaar", "text": "१२१२ १२१२ १२१२"}], "kind": "aadhaar", "messy": true}
+{"id": "dev-0046", "text": "phone 7766554433 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "7766554433"}], "kind": "phone", "messy": false}
+{"id": "dev-0047", "text": "transaction id UTR1122334455 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0048", "text": "phone 7766554433 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "7766554433"}], "kind": "phone", "messy": false}
+{"id": "dev-0049", "text": "email id test@demo.org update kar do", "spans": [{"start": 9, "end": 22, "kind": "email", "text": "test@demo.org"}], "kind": "email", "messy": true}
+{"id": "dev-0050", "text": "aadhar 4321 8765 4321 link kar do account se", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "4321 8765 4321"}], "kind": "aadhaar", "messy": true}
+{"id": "dev-0051", "text": "order #UTR1122334455 pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0052", "text": "meri upi id sneha@okaxis hai", "spans": [{"start": 12, "end": 24, "kind": "upi", "text": "sneha@okaxis"}], "kind": "upi", "messy": false}
+{"id": "dev-0053", "text": "pan PQRST5432L verify karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "PQRST5432L"}], "kind": "pan", "messy": false}
+{"id": "dev-0054", "text": "aadhar 1111 2222 3333 verify karna hai", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "1111 2222 3333"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0055", "text": "aadhar 1212 1212 1212 link kar do account se", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "1212 1212 1212"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0056", "text": "pan number XYZAB9876C hai bhai", "spans": [{"start": 11, "end": 21, "kind": "pan", "text": "XYZAB9876C"}], "kind": "pan", "messy": false}
+{"id": "dev-0057", "text": "amount ₹5000 rupees hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0058", "text": "mere pan mein XYZAB9876C hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "XYZAB9876C"}], "kind": "pan", "messy": false}
+{"id": "dev-0059", "text": "payment utr ₹2500 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0060", "text": "mere account number 5566778899 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "5566778899"}], "kind": "bank", "messy": false}
+{"id": "dev-0061", "text": "meri pan card FGHIJ2222N hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "FGHIJ2222N"}], "kind": "pan", "messy": false}
+{"id": "dev-0062", "text": "meri upi sneha@okaxis hai bhai", "spans": [{"start": 9, "end": 21, "kind": "upi", "text": "sneha@okaxis"}], "kind": "upi", "messy": false}
+{"id": "dev-0063", "text": "meri upi id sneha@okaxis hai", "spans": [{"start": 12, "end": 24, "kind": "upi", "text": "sneha@okaxis"}], "kind": "upi", "messy": false}
+{"id": "dev-0064", "text": "mere ₹₹2500 khatre mein nahi", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0065", "text": "aadhar 1234 5678 9012 link kar do account se", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "1234 5678 9012"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0066", "text": "mere ₹₹5000 khatre mein nahi", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0067", "text": "mere ₹order #12345 khatre mein nahi", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0068", "text": "upi neha@upi se paise aaye hain", "spans": [{"start": 4, "end": 12, "kind": "upi", "text": "neha@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0069", "text": "aadhar 4321 8765 4321 verify karna hai", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "4321 8765 4321"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0070", "text": "8888888888 pe msg karo", "spans": [{"start": 0, "end": 10, "kind": "phone", "text": "8888888888"}], "kind": "phone", "messy": false}
+{"id": "dev-0071", "text": "bank account 9876543210 hai IFSC SBIN0001234", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "9876543210"}, {"start": 33, "end": 44, "kind": "bank", "text": "SBIN0001234"}], "kind": "bank", "messy": false}
+{"id": "dev-0072", "text": "meri email id abc@xyz.com hai", "spans": [{"start": 14, "end": 25, "kind": "email", "text": "abc@xyz.com"}], "kind": "email", "messy": false}
+{"id": "dev-0073", "text": "meri pan card STUVW4444Q hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "STUVW4444Q"}], "kind": "pan", "messy": true}
+{"id": "dev-0074", "text": "email par user@example.com bhejo bhai", "spans": [{"start": 10, "end": 26, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": false}
+{"id": "dev-0075", "text": "mera aadhar number 9999 8888 7777 hai bhai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "9999 8888 7777"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0076", "text": "mere account number 2233445566 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "2233445566"}], "kind": "bank", "messy": false}
+{"id": "dev-0077", "text": "meri email id user@example.com hai", "spans": [{"start": 14, "end": 30, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": false}
+{"id": "dev-0078", "text": "meri pan card FGHIJ2222N hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "FGHIJ2222N"}], "kind": "pan", "messy": false}
+{"id": "dev-0079", "text": "amount UTR5678901234 rupees hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0080", "text": "order #UTR1122334455 pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0081", "text": "mere account number 2233445566 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "2233445566"}], "kind": "bank", "messy": false}
+{"id": "dev-0082", "text": "pan XYZAB9876C verify karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "XYZAB9876C"}], "kind": "pan", "messy": false}
+{"id": "dev-0083", "text": "meri pan card LMNOP1111M hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "LMNOP1111M"}], "kind": "pan", "messy": false}
+{"id": "dev-0084", "text": "mera order id ORD-998877 hai bhai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0085", "text": "upi id sneha@okaxis pe paise bhejo", "spans": [{"start": 7, "end": 19, "kind": "upi", "text": "sneha@okaxis"}], "kind": "upi", "messy": true}
+{"id": "dev-0086", "text": "meri upi pooja@upi hai bhai", "spans": [{"start": 9, "end": 18, "kind": "upi", "text": "pooja@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0087", "text": "aadhar 1234 5678 9012 verify karna hai", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "1234 5678 9012"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0088", "text": "amit@ybl par payment kar do", "spans": [{"start": 0, "end": 8, "kind": "upi", "text": "amit@ybl"}], "kind": "upi", "messy": false}
+{"id": "dev-0089", "text": "meri pan card LMNOP1111M hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "LMNOP1111M"}], "kind": "pan", "messy": false}
+{"id": "dev-0090", "text": "pan card STUVW4444Q update karo", "spans": [{"start": 9, "end": 19, "kind": "pan", "text": "STUVW4444Q"}], "kind": "pan", "messy": false}
+{"id": "dev-0091", "text": "mere account number 9876543210 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "9876543210"}], "kind": "bank", "messy": false}
+{"id": "dev-0092", "text": "meri email id abc@xyz.com hai", "spans": [{"start": 14, "end": 25, "kind": "email", "text": "abc@xyz.com"}], "kind": "email", "messy": false}
+{"id": "dev-0093", "text": "meri aadhar number 5555 6666 7777 hai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "5555 6666 7777"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0094", "text": "payment utr UTR5678901234 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0095", "text": "utr number UTR1122334455 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0096", "text": "pan card STUVW4444Q update karo", "spans": [{"start": 9, "end": 19, "kind": "pan", "text": "STUVW4444Q"}], "kind": "pan", "messy": false}
+{"id": "dev-0097", "text": "meri contact number 9090909090 hai", "spans": [{"start": 20, "end": 30, "kind": "phone", "text": "9090909090"}], "kind": "phone", "messy": false}
+{"id": "dev-0098", "text": "bank account 1122334455 hai IFSC PUNB0003333", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "1122334455"}, {"start": 33, "end": 44, "kind": "bank", "text": "PUNB0003333"}], "kind": "bank", "messy": false}
+{"id": "dev-0099", "text": "email id user@example.com update kar do", "spans": [{"start": 9, "end": 25, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": true}
+{"id": "dev-0100", "text": "meri pan card L M N O P 1 1 1 1 M hai", "spans": [{"start": 14, "end": 33, "kind": "pan", "text": "L M N O P 1 1 1 1 M"}], "kind": "pan", "messy": true}
+{"id": "dev-0101", "text": "r a j @ o k i c i c i par payment kar do", "spans": [{"start": 0, "end": 21, "kind": "upi", "text": "r a j @ o k i c i c i"}], "kind": "upi", "messy": true}
+{"id": "dev-0102", "text": "pan card ABCDE1234F update karo", "spans": [{"start": 9, "end": 19, "kind": "pan", "text": "ABCDE1234F"}], "kind": "pan", "messy": false}
+{"id": "dev-0103", "text": "bank account 5566778899 hai IFSC SBIN0001234", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "5566778899"}, {"start": 33, "end": 44, "kind": "bank", "text": "SBIN0001234"}], "kind": "bank", "messy": false}
+{"id": "dev-0104", "text": "phone 9090909090 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "9090909090"}], "kind": "phone", "messy": false}
+{"id": "dev-0105", "text": "pan KLMNO3333P verify karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "KLMNO3333P"}], "kind": "pan", "messy": false}
+{"id": "dev-0106", "text": "pan card LMNOP1111M update karo", "spans": [{"start": 9, "end": 19, "kind": "pan", "text": "LMNOP1111M"}], "kind": "pan", "messy": false}
+{"id": "dev-0107", "text": "call karo 8888888888 par bhai", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "8888888888"}], "kind": "phone", "messy": false}
+{"id": "dev-0108", "text": "pan card RSTUV5555R update karo", "spans": [{"start": 9, "end": 19, "kind": "pan", "text": "RSTUV5555R"}], "kind": "pan", "messy": false}
+{"id": "dev-0109", "text": "bhai mera aadhar no 1234 5678 9012 hai", "spans": [{"start": 20, "end": 34, "kind": "aadhaar", "text": "1234 5678 9012"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0110", "text": "mere pan mein ABCDE1234F hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "ABCDE1234F"}], "kind": "pan", "messy": false}
+{"id": "dev-0111", "text": "email par user@example.com bhejo bhai", "spans": [{"start": 10, "end": 26, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": true}
+{"id": "dev-0112", "text": "mere account number 5566778899 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "5566778899"}], "kind": "bank", "messy": false}
+{"id": "dev-0113", "text": "aadhar 5555 6666 7777 link kar do account se", "spans": [{"start": 7, "end": 21, "kind": "aadhaar", "text": "5555 6666 7777"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0114", "text": "upi id amit@ybl pe paise bhejo", "spans": [{"start": 7, "end": 15, "kind": "upi", "text": "amit@ybl"}], "kind": "upi", "messy": true}
+{"id": "dev-0115", "text": "meri upi pooja@upi hai bhai", "spans": [{"start": 9, "end": 18, "kind": "upi", "text": "pooja@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0116", "text": "meri aadhar number 1357 2468 1357 hai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "1357 2468 1357"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0117", "text": "aadhar 9 9 9 9 8 8 8 8 7 7 7 7 link kar do account se", "spans": [{"start": 7, "end": 30, "kind": "aadhaar", "text": "9 9 9 9 8 8 8 8 7 7 7 7"}], "kind": "aadhaar", "messy": true}
+{"id": "dev-0118", "text": "meri upi id s n e h a @ o k a x i s hai", "spans": [{"start": 12, "end": 35, "kind": "upi", "text": "s n e h a @ o k a x i s"}], "kind": "upi", "messy": true}
+{"id": "dev-0119", "text": "meri upi id neha@upi hai", "spans": [{"start": 12, "end": 20, "kind": "upi", "text": "neha@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0120", "text": "upi id rahul@upi pe paise bhejo", "spans": [{"start": 7, "end": 16, "kind": "upi", "text": "rahul@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0121", "text": "phone 8765432109 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "8765432109"}], "kind": "phone", "messy": false}
+{"id": "dev-0122", "text": "email id demo@sample.net update kar do", "spans": [{"start": 9, "end": 24, "kind": "email", "text": "demo@sample.net"}], "kind": "email", "messy": false}
+{"id": "dev-0123", "text": "mera aadhar number 1111 2222 3333 hai bhai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "1111 2222 3333"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0124", "text": "phone 7766554433 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "7766554433"}], "kind": "phone", "messy": false}
+{"id": "dev-0125", "text": "upi id priya@paytm pe paise bhejo", "spans": [{"start": 7, "end": 18, "kind": "upi", "text": "priya@paytm"}], "kind": "upi", "messy": false}
+{"id": "dev-0126", "text": "bank account 2 2 3 3 4 4 5 5 6 6 hai IFSC ICICI0001111", "spans": [{"start": 13, "end": 32, "kind": "bank", "text": "2 2 3 3 4 4 5 5 6 6"}, {"start": 42, "end": 54, "kind": "bank", "text": "ICICI0001111"}], "kind": "bank", "messy": true}
+{"id": "dev-0127", "text": "email id test@demo.org update kar do", "spans": [{"start": 9, "end": 22, "kind": "email", "text": "test@demo.org"}], "kind": "email", "messy": false}
+{"id": "dev-0128", "text": "transaction id order #12345 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0129", "text": "pan number ABCDE1234F hai bhai", "spans": [{"start": 11, "end": 21, "kind": "pan", "text": "ABCDE1234F"}], "kind": "pan", "messy": false}
+{"id": "dev-0130", "text": "bank account 1234567890 hai IFSC AXIS0002222", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "1234567890"}, {"start": 33, "end": 44, "kind": "bank", "text": "AXIS0002222"}], "kind": "bank", "messy": false}
+{"id": "dev-0131", "text": "raj@okicici par payment kar do", "spans": [{"start": 0, "end": 11, "kind": "upi", "text": "raj@okicici"}], "kind": "upi", "messy": false}
+{"id": "dev-0132", "text": "upi id r a j @ o k i c i c i pe paise bhejo", "spans": [{"start": 7, "end": 28, "kind": "upi", "text": "r a j @ o k i c i c i"}], "kind": "upi", "messy": true}
+{"id": "dev-0133", "text": "meri aadhar number 5555 6666 7777 hai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "5555 6666 7777"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0134", "text": "payment utr ₹2500 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0135", "text": "bank detail account 1122334455 IFSC HDFC0005678", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "1122334455"}, {"start": 36, "end": 47, "kind": "bank", "text": "HDFC0005678"}], "kind": "bank", "messy": false}
+{"id": "dev-0136", "text": "amount ₹2500 rupees hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0137", "text": "meri contact number 87654321O9 hai", "spans": [{"start": 20, "end": 30, "kind": "phone", "text": "87654321O9"}], "kind": "phone", "messy": true}
+{"id": "dev-0138", "text": "order #txn_778899 pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0139", "text": "mere phone number 9876543210 hai", "spans": [{"start": 18, "end": 28, "kind": "phone", "text": "9876543210"}], "kind": "phone", "messy": false}
+{"id": "dev-0140", "text": "pan PQRST5432L verify karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "PQRST5432L"}], "kind": "pan", "messy": true}
+{"id": "dev-0141", "text": "email par sample@fake.in bhejo bhai", "spans": [{"start": 10, "end": 24, "kind": "email", "text": "sample@fake.in"}], "kind": "email", "messy": false}
+{"id": "dev-0142", "text": "meri aadhar number 2468 1357 2468 hai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "2468 1357 2468"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0143", "text": "meri upi neha@upi hai bhai", "spans": [{"start": 9, "end": 17, "kind": "upi", "text": "neha@upi"}], "kind": "upi", "messy": true}
+{"id": "dev-0144", "text": "neha@upi par payment kar do", "spans": [{"start": 0, "end": 8, "kind": "upi", "text": "neha@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0145", "text": "priya@paytm par payment kar do", "spans": [{"start": 0, "end": 11, "kind": "upi", "text": "priya@paytm"}], "kind": "upi", "messy": false}
+{"id": "dev-0146", "text": "meri aadhar number 1212 1212 1212 hai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "1212 1212 1212"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0147", "text": "email id demo@sample.net update kar do", "spans": [{"start": 9, "end": 24, "kind": "email", "text": "demo@sample.net"}], "kind": "email", "messy": false}
+{"id": "dev-0148", "text": "account 9876543210 me paise jama karo", "spans": [{"start": 8, "end": 18, "kind": "bank", "text": "9876543210"}], "kind": "bank", "messy": false}
+{"id": "dev-0149", "text": "meri upi id neha@upi hai", "spans": [{"start": 12, "end": 20, "kind": "upi", "text": "neha@upi"}], "kind": "upi", "messy": true}
+{"id": "dev-0150", "text": "bhai mera aadhar no 1357 2468 1357 hai", "spans": [{"start": 20, "end": 34, "kind": "aadhaar", "text": "1357 2468 1357"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0151", "text": "aadhar card 4 3 2 1 8 7 6 5 4 3 2 1 hai update kar do", "spans": [{"start": 12, "end": 35, "kind": "aadhaar", "text": "4 3 2 1 8 7 6 5 4 3 2 1"}], "kind": "aadhaar", "messy": true}
+{"id": "dev-0152", "text": "mere account number 2233445566 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "2233445566"}], "kind": "bank", "messy": false}
+{"id": "dev-0153", "text": "mere account number 1234567890 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "1234567890"}], "kind": "bank", "messy": false}
+{"id": "dev-0154", "text": "phone 9090909090 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "9090909090"}], "kind": "phone", "messy": false}
+{"id": "dev-0155", "text": "aadhar card 1357 2468 1357 hai update kar do", "spans": [{"start": 12, "end": 26, "kind": "aadhaar", "text": "1357 2468 1357"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0156", "text": "order #500 rupees pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0157", "text": "meri email id demo@sample.net hai", "spans": [{"start": 14, "end": 29, "kind": "email", "text": "demo@sample.net"}], "kind": "email", "messy": false}
+{"id": "dev-0158", "text": "order number 500 rupees confirm karo", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0159", "text": "meri upi id raj@okicici hai", "spans": [{"start": 12, "end": 23, "kind": "upi", "text": "raj@okicici"}], "kind": "upi", "messy": false}
+{"id": "dev-0160", "text": "bank detail account 1122334455 IFSC AXIS0002222", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "1122334455"}, {"start": 36, "end": 47, "kind": "bank", "text": "AXIS0002222"}], "kind": "bank", "messy": false}
+{"id": "dev-0161", "text": "bank detail account 1234567890 IFSC ICICI0001111", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "1234567890"}, {"start": 36, "end": 48, "kind": "bank", "text": "ICICI0001111"}], "kind": "bank", "messy": false}
+{"id": "dev-0162", "text": "meri aadhar number 1212 1212 1212 hai", "spans": [{"start": 19, "end": 33, "kind": "aadhaar", "text": "1212 1212 1212"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0163", "text": "call karo 8765432109 par bhai", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "8765432109"}], "kind": "phone", "messy": false}
+{"id": "dev-0164", "text": "mere pan mein RSTUV5555R hai", "spans": [{"start": 14, "end": 24, "kind": "pan", "text": "RSTUV5555R"}], "kind": "pan", "messy": false}
+{"id": "dev-0165", "text": "mere account number 5566778899 hai", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "5566778899"}], "kind": "bank", "messy": false}
+{"id": "dev-0166", "text": "9123456789 pe msg karo", "spans": [{"start": 0, "end": 10, "kind": "phone", "text": "9123456789"}], "kind": "phone", "messy": false}
+{"id": "dev-0167", "text": "pan number LMNOP1111M hai bhai", "spans": [{"start": 11, "end": 21, "kind": "pan", "text": "LMNOP1111M"}], "kind": "pan", "messy": false}
+{"id": "dev-0168", "text": "pan number KLMNO3333P hai bhai", "spans": [{"start": 11, "end": 21, "kind": "pan", "text": "KLMNO3333P"}], "kind": "pan", "messy": false}
+{"id": "dev-0169", "text": "aadhar card 1111 2222 3333 hai update kar do", "spans": [{"start": 12, "end": 26, "kind": "aadhaar", "text": "1111 2222 3333"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0170", "text": "mere bank account ११२२३३४४५५ hai", "spans": [{"start": 18, "end": 28, "kind": "bank", "text": "११२२३३४४५५"}], "kind": "bank", "messy": true}
+{"id": "dev-0171", "text": "order number UTR1122334455 confirm karo", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0172", "text": "sneha@okaxis par payment kar do", "spans": [{"start": 0, "end": 12, "kind": "upi", "text": "sneha@okaxis"}], "kind": "upi", "messy": false}
+{"id": "dev-0173", "text": "meri upi amit@ybl hai bhai", "spans": [{"start": 9, "end": 17, "kind": "upi", "text": "amit@ybl"}], "kind": "upi", "messy": false}
+{"id": "dev-0174", "text": "phone 9090909090 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "9090909090"}], "kind": "phone", "messy": false}
+{"id": "dev-0175", "text": "meri upi rahul@upi hai bhai", "spans": [{"start": 9, "end": 18, "kind": "upi", "text": "rahul@upi"}], "kind": "upi", "messy": false}
+{"id": "dev-0176", "text": "mere aadhar mein 1111 2222 3333 daalo", "spans": [{"start": 17, "end": 31, "kind": "aadhaar", "text": "1111 2222 3333"}], "kind": "aadhaar", "messy": false}
+{"id": "dev-0177", "text": "bank detail account 1234567890 IFSC PUNB0003333", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "1234567890"}, {"start": 36, "end": 47, "kind": "bank", "text": "PUNB0003333"}], "kind": "bank", "messy": false}
+{"id": "dev-0178", "text": "order number UTR5678901234 confirm karo", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0179", "text": "phone 8888888888 save kar lo", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "8888888888"}], "kind": "phone", "messy": false}
+{"id": "dev-0180", "text": "email id sample@fake.in update kar do", "spans": [{"start": 9, "end": 23, "kind": "email", "text": "sample@fake.in"}], "kind": "email", "messy": true}
+{"id": "dev-0181", "text": "email par sample@fake.in bhejo bhai", "spans": [{"start": 10, "end": 24, "kind": "email", "text": "sample@fake.in"}], "kind": "email", "messy": false}
+{"id": "dev-0182", "text": "email par user@example.com bhejo bhai", "spans": [{"start": 10, "end": 26, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": false}
+{"id": "dev-0183", "text": "priya@paytm par payment kar do", "spans": [{"start": 0, "end": 11, "kind": "upi", "text": "priya@paytm"}], "kind": "upi", "messy": false}
+{"id": "dev-0184", "text": "account 123456789O me paise jama karo", "spans": [{"start": 8, "end": 18, "kind": "bank", "text": "123456789O"}], "kind": "bank", "messy": true}
+{"id": "dev-0185", "text": "mere phone number 9876543210 hai", "spans": [{"start": 18, "end": 28, "kind": "phone", "text": "9876543210"}], "kind": "phone", "messy": false}
+{"id": "dev-0186", "text": "call karo 9090909090 par bhai", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "9090909090"}], "kind": "phone", "messy": false}
+{"id": "dev-0187", "text": "email id test@demo.org update kar do", "spans": [{"start": 9, "end": 22, "kind": "email", "text": "test@demo.org"}], "kind": "email", "messy": false}
+{"id": "dev-0188", "text": "mere email demo@sample.net pe contact karo", "spans": [{"start": 11, "end": 26, "kind": "email", "text": "demo@sample.net"}], "kind": "email", "messy": false}
+{"id": "dev-0189", "text": "pan FGHIJ2222N verify karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "FGHIJ2222N"}], "kind": "pan", "messy": false}
+{"id": "dev-0190", "text": "bank account 1234567890 hai IFSC HDFC0005678", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "1234567890"}, {"start": 33, "end": 44, "kind": "bank", "text": "HDFC0005678"}], "kind": "bank", "messy": false}
+{"id": "dev-0191", "text": "pan card L M N O P 1 1 1 1 M update karo", "spans": [{"start": 9, "end": 28, "kind": "pan", "text": "L M N O P 1 1 1 1 M"}], "kind": "pan", "messy": true}
+{"id": "dev-0192", "text": "bank detail account 2233445566 IFSC HDFC0005678", "spans": [{"start": 20, "end": 30, "kind": "bank", "text": "2233445566"}, {"start": 36, "end": 47, "kind": "bank", "text": "HDFC0005678"}], "kind": "bank", "messy": false}
+{"id": "dev-0193", "text": "meri email id user@example.com hai", "spans": [{"start": 14, "end": 30, "kind": "email", "text": "user@example.com"}], "kind": "email", "messy": false}
+{"id": "dev-0194", "text": "payment utr order #12345 hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0195", "text": "pan number STUVW4444Q hai bhai", "spans": [{"start": 11, "end": 21, "kind": "pan", "text": "STUVW4444Q"}], "kind": "pan", "messy": true}
+{"id": "dev-0196", "text": "bank account 1234567890 hai IFSC PUNB0003333", "spans": [{"start": 13, "end": 23, "kind": "bank", "text": "1234567890"}, {"start": 33, "end": 44, "kind": "bank", "text": "PUNB0003333"}], "kind": "bank", "messy": false}
+{"id": "dev-0197", "text": "mera order id UTR5678901234 hai bhai", "spans": [], "kind": "trap", "messy": false}
+{"id": "dev-0198", "text": "meri upi id amit@ybl hai", "spans": [{"start": 12, "end": 20, "kind": "upi", "text": "amit@ybl"}], "kind": "upi", "messy": false}
+{"id": "dev-0199", "text": "aadhar 9 9 9 9 8 8 8 8 7 7 7 7 link kar do account se", "spans": [{"start": 7, "end": 30, "kind": "aadhaar", "text": "9 9 9 9 8 8 8 8 7 7 7 7"}], "kind": "aadhaar", "messy": true}
+{"id": "dev-0200", "text": "meri contact number ८९०१२३४५६७ hai", "spans": [{"start": 20, "end": 30, "kind": "phone", "text": "८९०१२३४५६७"}], "kind": "phone", "messy": true}
