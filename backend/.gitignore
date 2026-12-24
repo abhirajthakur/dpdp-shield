@@ -19,5 +19,8 @@ uv.lock
 # Eval reports (regenerable artifacts)
 reports/
 
+# Runtime databases (regenerable artifacts)
+data/*.sqlite
+
 # OS
 .DS_Store

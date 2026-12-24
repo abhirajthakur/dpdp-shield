@@ -12,9 +12,12 @@ from dpdp_shield.adapters.detectors.ifsc import IFSCDetector
 from dpdp_shield.adapters.detectors.pan import PANDetector
 from dpdp_shield.adapters.detectors.phone import PhoneDetector
 from dpdp_shield.adapters.detectors.upi import UPIDetector
+from dpdp_shield.adapters.llm.fake import FakeLLM
+from dpdp_shield.adapters.llm.groq import GroqLLM
+from dpdp_shield.adapters.stores.audit import SQLiteAuditLog
 from dpdp_shield.adapters.stores.vault import SQLiteVault
 from dpdp_shield.core.config import Settings
-from dpdp_shield.domain.ports import Detector, Vault
+from dpdp_shield.domain.ports import LLM, AuditLog, Detector, Vault
 
 
 def build_detectors(settings: Settings) -> list[Detector]:
@@ -36,3 +39,19 @@ def build_vault(settings: Settings) -> Vault:
         db_path=settings.vault_db_path,
         encryption_key=settings.vault_encryption_key,
     )
+
+
+def build_llm(settings: Settings) -> LLM:
+    """Build the LLM adapter from settings."""
+    if settings.llm_provider == "groq":
+        return GroqLLM(
+            api_key=settings.groq_api_key,
+            model=settings.llm_model,
+            base_url=settings.groq_base_url,
+        )
+    return FakeLLM()
+
+
+def build_audit_log(settings: Settings) -> AuditLog:
+    """Build the audit log adapter from settings."""
+    return SQLiteAuditLog(db_path=settings.audit_db_path)

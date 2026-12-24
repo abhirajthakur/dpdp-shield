@@ -37,3 +37,21 @@ class Token:
 
     def __str__(self) -> str:
         return f"<{self.kind.upper()}_{self.number}>"
+
+
+@dataclass(frozen=True)
+class AuditEntry:
+    """An immutable audit log entry.
+
+    Only masked text is recorded -- never raw PII. Every entry carries a
+    ``user_id`` so audit records can be scoped to a user.
+    """
+
+    user_id: str
+    purpose: str
+    consent_ref: str
+    masked_text: str
+    tokens_count: int
+    timestamp: str
+    decision: str  # "allow" or "block"
+    reason: str = ""  # explanation when decision is "block"

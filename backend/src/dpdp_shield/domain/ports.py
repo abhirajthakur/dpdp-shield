@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from dpdp_shield.domain.models import Span
+from dpdp_shield.domain.models import AuditEntry, Span
 
 
 class Detector(ABC):
@@ -52,4 +52,36 @@ class Vault(ABC):
 
         Returns the number of entries deleted.
         """
+        raise NotImplementedError
+
+
+class LLM(ABC):
+    """Generic LLM interface.
+
+    The port takes a generic ``prompt`` string so any feature can use it
+    without changing the port. The pipeline decides whether to pass masked
+    text.
+    """
+
+    @abstractmethod
+    def generate(self, prompt: str, **kwargs) -> str:
+        """Generate a completion for ``prompt``."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def generate_structured(self, prompt: str, schema: dict, **kwargs) -> dict:
+        """Generate a structured (JSON) completion for ``prompt``."""
+        raise NotImplementedError
+
+
+class AuditLog(ABC):
+    """Interface for the audit log.
+
+    Only masked text is recorded -- never raw PII. Every entry carries a
+    ``user_id``.
+    """
+
+    @abstractmethod
+    def append(self, entry: AuditEntry) -> None:
+        """Append an audit entry."""
         raise NotImplementedError

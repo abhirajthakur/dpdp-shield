@@ -12,6 +12,15 @@ class Settings(BaseSettings):
     vault_encryption_key: str = ""
     vault_db_path: str = "data/vault.sqlite"
 
+    # LLM configuration
+    llm_provider: str = "fake"  # "fake" or "groq"
+    llm_model: str = "gpt-oss-20b"
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+
+    # Audit configuration
+    audit_db_path: str = "data/audit.sqlite"
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",
