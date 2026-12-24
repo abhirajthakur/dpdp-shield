@@ -17,6 +17,16 @@ except ImportError:  # pragma: no cover - presidio not installed
 
 from dpdp_shield.domain.models import Span
 
+# Lazily-loaded singleton so the spaCy model is loaded once, not per message.
+_ANALYZER: AnalyzerEngine | None = None
+
+
+def _get_analyzer():
+    global _ANALYZER
+    if _ANALYZER is None:
+        _ANALYZER = AnalyzerEngine()
+    return _ANALYZER
+
 
 def is_available() -> bool:
     """Return True if the presidio_analyzer package is importable."""
@@ -30,7 +40,7 @@ def analyze(text: str) -> list[Span]:
     """
     if not _AVAILABLE:
         return []
-    analyzer = AnalyzerEngine()
+    analyzer = _get_analyzer()
     results = analyzer.analyze(text=text, language="en")
     spans: list[Span] = []
     for r in results:
