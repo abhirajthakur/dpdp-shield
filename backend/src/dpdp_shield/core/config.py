@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     app_name: str = "dpdp-shield"
     environment: str = "development"
+    vault_encryption_key: str = ""
+    vault_db_path: str = "data/vault.sqlite"
 
     model_config = {
         "env_file": ".env",

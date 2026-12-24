@@ -20,3 +20,20 @@ class Span:
     end: int
     kind: str
     value: str
+
+
+@dataclass(frozen=True)
+class Token:
+    """A token placeholder that replaces a PII value in text.
+
+    ``kind`` is the PII type label (e.g. ``aadhaar``) and ``number`` is a
+    per-user sequence number. The string form is ``<KIND_N>`` (e.g.
+    ``<AADHAAR_1>``). A Token never holds the real value -- that lives only
+    in the encrypted vault.
+    """
+
+    kind: str
+    number: int
+
+    def __str__(self) -> str:
+        return f"<{self.kind.upper()}_{self.number}>"
