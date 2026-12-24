@@ -1,13 +1,26 @@
 """FastAPI application factory."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from dpdp_shield.api.routes.chat import router as chat_router
 from dpdp_shield.api.routes.health import router as health_router
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="dpdp-shield")
+    app = FastAPI(title="dpdp-shield", docs_url="/docs", redoc_url="/redoc")
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
     app.include_router(health_router)
+    app.include_router(chat_router)
+
     return app
 
 
