@@ -12,6 +12,7 @@ dependencies = [
     "httpx2>=2.14.0",
     "presidio-analyzer",
     "cryptography",
+    "chromadb",
 ]
 
 [project.scripts]

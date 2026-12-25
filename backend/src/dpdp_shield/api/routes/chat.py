@@ -58,7 +58,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
         raise HTTPException(
             status_code=400,
             detail=ErrorResponse(
-                error={"code": result.error or "pipeline_blocked", "message": result.error or "pipeline blocked"},
+                error={
+                    "code": result.error or "pipeline_blocked",
+                    "message": result.error or "pipeline blocked",
+                },
             ).model_dump(by_alias=True),
         )
 

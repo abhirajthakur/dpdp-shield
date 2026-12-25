@@ -90,3 +90,23 @@ class EvalsResponse(BaseModel):
         "alias_generator": camel_case_alias,
         "populate_by_name": True,
     }
+
+
+class ErasureReceiptResponse(BaseModel):
+    deleted: list[str] = Field(alias="deleted")
+    retained: list[dict] = Field(alias="retained")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class UserDataResponse(BaseModel):
+    userId: str = Field(alias="userId")
+    data: list[dict] = Field(alias="data")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }

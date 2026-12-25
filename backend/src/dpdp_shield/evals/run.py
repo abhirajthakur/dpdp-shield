@@ -47,10 +47,7 @@ def load_gold(path: Path) -> list[dict]:
 
 
 def gold_spans(message: dict) -> list[Span]:
-    return [
-        Span(s["start"], s["end"], s["kind"], s["text"])
-        for s in message.get("spans", [])
-    ]
+    return [Span(s["start"], s["end"], s["kind"], s["text"]) for s in message.get("spans", [])]
 
 
 def predict_spans(text: str, detectors) -> list[PredSpan]:
@@ -72,9 +69,7 @@ def presidio_spans(text: str) -> list[PredSpan]:
     return preds
 
 
-def evaluate_predictions(
-    messages: list[dict], predict_fn
-) -> dict[str, dict]:
+def evaluate_predictions(messages: list[dict], predict_fn) -> dict[str, dict]:
     """Compute per-kind metrics for a prediction function."""
     results: dict[str, dict] = {}
     for kind in sorted(KINDS):
@@ -121,9 +116,7 @@ def main() -> None:
     report: dict = {"set": args.set}
 
     # Ours (registered detectors).
-    ours = evaluate_predictions(
-        messages, lambda text: predict_spans(text, detectors)
-    )
+    ours = evaluate_predictions(messages, lambda text: predict_spans(text, detectors))
     report["results"] = ours
     print_table("Ours (registered detectors)", ours)
 

@@ -44,7 +44,5 @@ def analyze(text: str) -> list[Span]:
     results = analyzer.analyze(text=text, language="en")
     spans: list[Span] = []
     for r in results:
-        spans.append(
-            Span(r.start, r.end, r.entity_type.lower(), text[r.start : r.end])
-        )
+        spans.append(Span(r.start, r.end, r.entity_type.lower(), text[r.start : r.end]))
     return spans

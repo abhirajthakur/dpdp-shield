@@ -64,11 +64,7 @@ class BankDetector(Detector):
             # (preceded by 4 letters + 0, e.g. HDFC0005678).
             if m.start() >= 5:
                 prefix = norm[m.start() - 5 : m.start()]
-                if (
-                    len(prefix) == 5
-                    and prefix[:4].isalpha()
-                    and prefix[4] == "0"
-                ):
+                if len(prefix) == 5 and prefix[:4].isalpha() and prefix[4] == "0":
                     continue
             if _has_context(text, m.start(), m.end()):
                 spans.append(Span(m.start(), m.end(), _KIND, text[m.start() : m.end()]))

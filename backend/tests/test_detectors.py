@@ -12,9 +12,7 @@ def _text_spans(text: str, spans) -> list[str]:
 def test_aadhaar_spaced_with_context():
     det = AadhaarDetector()
     spans = det.detect("bhai mera aadhar no 1234 5678 9012 hai")
-    assert _text_spans("bhai mera aadhar no 1234 5678 9012 hai", spans) == [
-        "1234 5678 9012"
-    ]
+    assert _text_spans("bhai mera aadhar no 1234 5678 9012 hai", spans) == ["1234 5678 9012"]
 
 
 def test_aadhaar_continuous_with_context():
@@ -108,9 +106,7 @@ def test_pan_spaced_with_context():
 def test_phone_with_context():
     det = PhoneDetector()
     spans = det.detect("mere phone number 9876543210 hai")
-    assert _text_spans("mere phone number 9876543210 hai", spans) == [
-        "9876543210"
-    ]
+    assert _text_spans("mere phone number 9876543210 hai", spans) == ["9876543210"]
 
 
 def test_phone_spaced_with_context():

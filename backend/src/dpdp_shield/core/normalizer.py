@@ -43,9 +43,7 @@ def normalize(text: str) -> tuple[str, list[int]]:
     return "".join(normalized_chars), mapping
 
 
-def project_span(
-    start: int, end: int, mapping: list[int], original_length: int
-) -> tuple[int, int]:
+def project_span(start: int, end: int, mapping: list[int], original_length: int) -> tuple[int, int]:
     """Project a normalized span ``[start, end)`` back to original coordinates.
 
     Returns ``(orig_start, orig_end)`` with ``orig_end`` exclusive.

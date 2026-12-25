@@ -17,6 +17,7 @@ def _first_kind(text: str, det) -> str:
 
 # --- UPI ---
 
+
 def test_upi_alpha_handle():
     det = UPIDetector()
     spans = det.detect("meri upi id rahul@upi hai")
@@ -55,12 +56,11 @@ def test_upi_not_confused_with_email():
 
 # --- Email ---
 
+
 def test_email_with_context():
     det = EmailDetector()
     spans = det.detect("meri email id user@example.com hai")
-    assert _text_spans("meri email id user@example.com hai", spans) == [
-        "user@example.com"
-    ]
+    assert _text_spans("meri email id user@example.com hai", spans) == ["user@example.com"]
 
 
 def test_email_no_context_skipped():
@@ -83,6 +83,7 @@ def test_email_multiple_dots():
 
 # --- Bank account ---
 
+
 def test_bank_with_context():
     det = BankDetector()
     spans = det.detect("bank account 1234567890 hai IFSC SBIN0001234")
@@ -103,6 +104,7 @@ def test_bank_devanagari_context():
 
 # --- IFSC ---
 
+
 def test_ifsc_with_context():
     det = IFSCDetector()
     spans = det.detect("IFSC SBIN0001234 hai")
@@ -116,6 +118,7 @@ def test_ifsc_no_context_skipped():
 
 
 # --- Traps ---
+
 
 def test_traps_not_detected():
     det_u = UPIDetector()

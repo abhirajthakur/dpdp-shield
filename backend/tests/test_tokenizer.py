@@ -14,9 +14,7 @@ from dpdp_shield.services.tokenizer import restore, tokenize
 def _vault():
     fd, path = tempfile.mkstemp(suffix=".sqlite")
     os.close(fd)
-    vault = SQLiteVault(
-        db_path=path, encryption_key="BD-tc3WGbYjfCEoBUbU9IbYY9ghKG-VcyjOVk5119x8="
-    )
+    vault = SQLiteVault(db_path=path, encryption_key="BD-tc3WGbYjfCEoBUbU9IbYY9ghKG-VcyjOVk5119x8=")
     return vault, path
 
 

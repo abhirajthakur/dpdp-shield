@@ -55,3 +55,29 @@ class AuditEntry:
     timestamp: str
     decision: str  # "allow" or "block"
     reason: str = ""  # explanation when decision is "block"
+
+
+@dataclass(frozen=True)
+class RetainedRecord:
+    """A record that must be retained after erasure.
+
+    ``what`` describes the record, ``why`` gives the legal basis, and
+    ``until_when`` is the date until which it must be kept.
+    """
+
+    what: str
+    why: str
+    until_when: str
+
+
+@dataclass(frozen=True)
+class ErasureReceipt:
+    """Receipt from erasing a user's data.
+
+    ``deleted`` lists what was removed, ``retained`` lists what must be kept
+    (with why and until when). Records that must be retained per DPDP Rule
+    8(3) move to restricted storage for at least one year.
+    """
+
+    deleted: list[str]
+    retained: list[RetainedRecord]

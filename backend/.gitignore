@@ -21,6 +21,8 @@ reports/
 
 # Runtime databases (regenerable artifacts)
 data/*.sqlite
+data/chroma.sqlite
+data/chroma/
 
 # OS
 .DS_Store

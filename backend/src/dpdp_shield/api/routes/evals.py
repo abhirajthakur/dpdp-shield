@@ -35,7 +35,7 @@ def get_evals_latest() -> EvalsResponse:
     with open(REPORT_FILE, encoding="utf-8") as f:
         report = json.load(f)
 
-    results: dict[str, dict] = report.get("results", {})
+    results = report.get("results", {})
     return EvalsResponse(
         set=report.get("set", "dev"),
         results=results,

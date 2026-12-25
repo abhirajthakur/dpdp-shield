@@ -17,9 +17,7 @@ from dpdp_shield.services.pipeline import run_pipeline
 def _vault():
     fd, path = tempfile.mkstemp(suffix=".sqlite")
     os.close(fd)
-    vault = SQLiteVault(
-        db_path=path, encryption_key="BD-tc3WGbYjfCEoBUbU9IbYY9ghKG-VcyjOVk5119x8="
-    )
+    vault = SQLiteVault(db_path=path, encryption_key="BD-tc3WGbYjfCEoBUbU9IbYY9ghKG-VcyjOVk5119x8=")
     return vault, path
 
 
@@ -264,8 +262,10 @@ def test_pipeline_detector_error_fail_closed():
     vault, vpath = _vault()
     audit, apath = _audit()
     try:
+
         class BadDetector:
             kind = "bad"
+
             def detect(self, text):
                 raise RuntimeError("detector crashed")
 

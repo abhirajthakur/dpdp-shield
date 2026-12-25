@@ -19,9 +19,7 @@ _WINDOW = 30
 
 # Handle: non-spaced ([\w.+-]+) or spaced single chars (\w(?:\s+[\w.+-])*)
 # Bank: spaced single chars FIRST (\w(?:\s+[\w-])*), then non-spaced ([\w-]+)
-_UPI_RE = re.compile(
-    r"\b(?:[\w.+-]+|\w(?:\s+[\w.+-])*)\s*@\s*(?:\w(?:\s+[\w-])*|[\w-]+)\b"
-)
+_UPI_RE = re.compile(r"\b(?:[\w.+-]+|\w(?:\s+[\w.+-])*)\s*@\s*(?:\w(?:\s+[\w-])*|[\w-]+)\b")
 _STRIP_SPACES = re.compile(r"\s+")
 
 

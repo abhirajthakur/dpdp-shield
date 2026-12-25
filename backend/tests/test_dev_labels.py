@@ -51,7 +51,7 @@ def test_spans_do_not_overlap():
         spans = sorted(msg["spans"], key=lambda s: s["start"])
         for i in range(len(spans) - 1):
             assert spans[i]["end"] <= spans[i + 1]["start"], (
-                f"{msg['id']}: overlapping spans {spans[i]} and {spans[i+1]}"
+                f"{msg['id']}: overlapping spans {spans[i]} and {spans[i + 1]}"
             )
 
 

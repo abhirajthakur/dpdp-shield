@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Audit configuration
     audit_db_path: str = "data/audit.sqlite"
 
+    # Chroma configuration
+    chroma_db_path: str = "data/chroma.sqlite"
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",

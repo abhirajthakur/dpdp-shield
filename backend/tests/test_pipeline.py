@@ -251,8 +251,10 @@ def test_pipeline_detector_error_fail_closed():
     vault, vpath = _vault()
     audit, apath = _audit()
     try:
+
         class BadDetector:
             kind = "bad"
+
             def detect(self, text):
                 raise RuntimeError("detector crashed")
 

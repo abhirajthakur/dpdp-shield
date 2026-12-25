@@ -10,10 +10,11 @@ import sqlite3
 
 from cryptography.fernet import Fernet
 
-from dpdp_shield.domain.ports import Vault
+from dpdp_shield.domain.models import ErasureReceipt
+from dpdp_shield.domain.ports import ErasureStore, Vault
 
 
-class SQLiteVault(Vault):
+class SQLiteVault(Vault, ErasureStore):
     """SQLite-backed encrypted vault.
 
     Every stored record carries a ``user_id``. Values are encrypted with
@@ -92,3 +93,44 @@ class SQLiteVault(Vault):
             cur = conn.execute("DELETE FROM vault_entries WHERE user_id = ?", (user_id,))
             conn.commit()
             return cur.rowcount or 0
+
+    def list_users(self) -> list[str]:
+        """Return all user IDs that have data in this store."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT user_id FROM vault_entries"
+            ).fetchall()
+        return sorted([r[0] for r in rows])
+
+    def get_user_data(self, user_id: str) -> list[dict]:
+        """Return masked token data for ``user_id`` (never raw PII)."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT token, kind FROM vault_entries WHERE user_id = ?",
+                (user_id,),
+            ).fetchall()
+        return [
+            {
+                "id": f"vault:{token}",
+                "masked_text": token,
+                "kind": kind,
+                "metadata": {"store": "vault"},
+            }
+            for token, kind in rows
+        ]
+
+    def erase(self, user_id: str) -> ErasureReceipt:
+        """Erase ``user_id``'s data from this store.
+
+        Returns a receipt describing what was deleted. Vault data has no
+        legal retention requirement beyond the user's erasure request.
+        """
+        user_data = self.get_user_data(user_id)
+        self.delete_user(user_id)
+
+        deleted_descriptions = [f"vault:{item['id'].split(':', 1)[1]}" for item in user_data]
+
+        return ErasureReceipt(
+            deleted=deleted_descriptions,
+            retained=[],
+        )
