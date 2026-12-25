@@ -3,7 +3,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from dpdp_shield.api.routes.audit import router as audit_router
 from dpdp_shield.api.routes.chat import router as chat_router
+from dpdp_shield.api.routes.evals import router as evals_router
 from dpdp_shield.api.routes.health import router as health_router
 
 
@@ -20,6 +22,8 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(chat_router)
+    app.include_router(audit_router)
+    app.include_router(evals_router)
 
     return app
 

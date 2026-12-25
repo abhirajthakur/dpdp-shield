@@ -50,3 +50,43 @@ class HealthResponse(BaseModel):
         "alias_generator": camel_case_alias,
         "populate_by_name": True,
     }
+
+
+class AuditEntryResponse(BaseModel):
+    userId: str = Field(alias="userId")
+    purpose: str = Field(alias="purpose")
+    consentRef: str = Field(alias="consentRef")
+    maskedText: str = Field(alias="maskedText")
+    tokensCount: int = Field(alias="tokensCount")
+    timestamp: str = Field(alias="timestamp")
+    decision: str = Field(alias="decision")
+    reason: str = Field(alias="reason")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class EvalResult(BaseModel):
+    tp: int = Field(alias="tp")
+    fp: int = Field(alias="fp")
+    fn: int = Field(alias="fn")
+    precision: float = Field(alias="precision")
+    recall: float = Field(alias="recall")
+    f1: float = Field(alias="f1")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class EvalsResponse(BaseModel):
+    set: str = Field(alias="set")
+    results: dict[str, EvalResult] = Field(alias="results")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
