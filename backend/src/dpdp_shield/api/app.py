@@ -22,10 +22,10 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router)
-    app.include_router(chat_router)
-    app.include_router(audit_router)
-    app.include_router(evals_router)
-    app.include_router(users_router)
+    app.include_router(chat_router, prefix="/api")
+    app.include_router(audit_router, prefix="/api")
+    app.include_router(evals_router, prefix="/api")
+    app.include_router(users_router, prefix="/api")
 
     return app
 

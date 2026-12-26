@@ -16,13 +16,13 @@ from fastapi import APIRouter
 
 from dpdp_shield.api.schemas import EvalsResponse
 
-router = APIRouter(prefix="/evals", tags=["evals"])
+router = APIRouter(tags=["evals"])
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 REPORT_FILE = BACKEND_DIR / "reports" / "dev_report.json"
 
 
-@router.get("/latest", response_model=EvalsResponse)
+@router.get("/evals/latest", response_model=EvalsResponse)
 def get_evals_latest() -> EvalsResponse:
     """Return the latest dev-set evaluation results."""
     if not REPORT_FILE.exists():
