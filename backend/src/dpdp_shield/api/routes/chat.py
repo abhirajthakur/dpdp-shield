@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from dpdp_shield.api.schemas import ChatRequest, ChatResponse, ErrorResponse
+from dpdp_shield.api.schemas import ChatRequest, ChatResponse, ErrorDetail, ErrorResponse
+from dpdp_shield.core.config import settings
 from dpdp_shield.registry import build_audit_log, build_detectors, build_llm, build_vault
 from dpdp_shield.services.pipeline import run_pipeline
 
-router = APIRouter(prefix="/chat", tags=["chat"])
+router = APIRouter(tags=["chat"])
 
 
-@router.post("/", response_model=ChatResponse)
+@router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
     """POST /chat — process a user message and return an LLM reply.
 
@@ -23,7 +24,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
         raise HTTPException(
             status_code=400,
             detail=ErrorResponse(
-                error={"code": "missing_purpose", "message": "purpose is required"},
+                error=ErrorDetail(code="missing_purpose", message="purpose is required"),
             ).model_dump(by_alias=True),
         )
 
@@ -31,15 +32,17 @@ async def chat(request: ChatRequest) -> ChatResponse:
         raise HTTPException(
             status_code=400,
             detail=ErrorResponse(
-                error={"code": "missing_consent", "message": "consent reference is required"},
+                error=ErrorDetail(
+                    code="missing_consent", message="consent reference is required"
+                ),
             ).model_dump(by_alias=True),
         )
 
     # Get dependencies from the shared registry.
-    detectors = build_detectors(None)
-    vault = build_vault(None)
-    llm = build_llm(None)
-    audit_log = build_audit_log(None)
+    detectors = build_detectors(settings)
+    vault = build_vault(settings)
+    llm = build_llm(settings)
+    audit_log = build_audit_log(settings)
 
     # Run the full pipeline.
     result = run_pipeline(
@@ -58,10 +61,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
         raise HTTPException(
             status_code=400,
             detail=ErrorResponse(
-                error={
-                    "code": result.error or "pipeline_blocked",
-                    "message": result.error or "pipeline blocked",
-                },
+                error=ErrorDetail(
+                    code=result.error or "pipeline_blocked",
+                    message=result.error or "pipeline blocked",
+                ),
             ).model_dump(by_alias=True),
         )
 

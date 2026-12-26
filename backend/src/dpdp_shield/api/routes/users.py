@@ -8,17 +8,18 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from dpdp_shield.api.schemas import ErasureReceiptResponse, UserDataResponse
+from dpdp_shield.core.config import settings
 from dpdp_shield.domain.models import ErasureReceipt
 from dpdp_shield.domain.ports import ErasureStore
 from dpdp_shield.registry import build_erasure_stores
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(tags=["users"])
 
 
-@router.get("/", response_model=list[str])
+@router.get("/users", response_model=list[str])
 def list_users() -> list[str]:
     """Return all user IDs that have data in any registered store."""
-    stores = build_erasure_stores(None)
+    stores = build_erasure_stores(settings)
     users: set[str] = set()
     for store in stores:
         try:
@@ -29,10 +30,10 @@ def list_users() -> list[str]:
     return sorted(users)
 
 
-@router.get("/{user_id}/data", response_model=UserDataResponse)
+@router.get("/users/{user_id}/data", response_model=UserDataResponse)
 def get_user_data(user_id: str) -> UserDataResponse:
     """Return masked data for ``user_id`` (never raw PII)."""
-    stores = build_erasure_stores(None)
+    stores = build_erasure_stores(settings)
     all_data: list[dict] = []
     for store in stores:
         try:
@@ -43,13 +44,13 @@ def get_user_data(user_id: str) -> UserDataResponse:
     return UserDataResponse(userId=user_id, data=all_data)
 
 
-@router.delete("/{user_id}", response_model=ErasureReceiptResponse)
+@router.delete("/users/{user_id}", response_model=ErasureReceiptResponse)
 def erase_user_data(user_id: str) -> ErasureReceiptResponse:
     """Erase ``user_id``'s data from all registered stores.
 
     Returns a receipt listing what was deleted and what must be retained.
     """
-    stores = build_erasure_stores(None)
+    stores = build_erasure_stores(settings)
     receipt = erase_user_from_stores(user_id, stores)
     return ErasureReceiptResponse(
         deleted=receipt.deleted,
