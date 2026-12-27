@@ -1,0 +1,100 @@
+{"id": "ho-0001", "text": "bhai mera aadhar 846169201563 hai, kyc update kar do", "spans": [{"start": 17, "end": 29, "kind": "aadhaar", "text": "846169201563"}], "kind": "aadhaar", "messy": false}
+{"id": "ho-0002", "text": "Sir aadhaar card no. 3684-8419-5072 link nahi ho raha account se", "spans": [{"start": 21, "end": 35, "kind": "aadhaar", "text": "3684-8419-5072"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0003", "text": "madam आधार ९४९२५३६०११५२ hai, check karlo please", "spans": [{"start": 11, "end": 23, "kind": "aadhaar", "text": "९४९२५३६०११५२"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0004", "text": "aadhar number likh lo 9O31O3477881, typing me gadbad ho to batana", "spans": [{"start": 22, "end": 34, "kind": "aadhaar", "text": "9O31O3477881"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0005", "text": "mera adhaar chhe zero saat do saat char char paanch saat teen nau teen hai, voice se type kiya", "spans": [{"start": 12, "end": 70, "kind": "aadhaar", "text": "chhe zero saat do saat char char paanch saat teen nau teen"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0006", "text": "aadhar 355062101888 shayad ek digit galat hai, dekh lo", "spans": [{"start": 7, "end": 19, "kind": "aadhaar", "text": "355062101888"}], "kind": "aadhaar", "messy": false}
+{"id": "ho-0007", "text": "UID 4294 0085 9356 ... kyc pending dikha raha 3 din se", "spans": [{"start": 4, "end": 18, "kind": "aadhaar", "text": "4294 0085 9356"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0008", "text": "maa ka aadhar 317814858986 aur mera 731254710820 dono add karne hai", "spans": [{"start": 14, "end": 26, "kind": "aadhaar", "text": "317814858986"}, {"start": 36, "end": 48, "kind": "aadhaar", "text": "731254710820"}], "kind": "aadhaar", "messy": false}
+{"id": "ho-0009", "text": "PAN EFXPP5058H update karna hai", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "EFXPP5058H"}], "kind": "pan", "messy": false}
+{"id": "ho-0010", "text": "pan card: nlupi0260t galti se small me likh diya", "spans": [{"start": 10, "end": 20, "kind": "pan", "text": "nlupi0260t"}], "kind": "pan", "messy": true}
+{"id": "ho-0011", "text": "mera pan no hai UCZPO 3954 O thik se note karo", "spans": [{"start": 16, "end": 28, "kind": "pan", "text": "UCZPO 3954 O"}], "kind": "pan", "messy": true}
+{"id": "ho-0012", "text": "Form 16 me PAN HJYPX1782B hai par app me purana dikh raha", "spans": [{"start": 15, "end": 25, "kind": "pan", "text": "HJYPX1782B"}], "kind": "pan", "messy": false}
+{"id": "ho-0013", "text": "pan=AWVPL1373V,aadhar=678372846576,dono verify karo jaldi", "spans": [{"start": 4, "end": 14, "kind": "pan", "text": "AWVPL1373V"}, {"start": 22, "end": 34, "kind": "aadhaar", "text": "678372846576"}], "kind": "mixed", "messy": false}
+{"id": "ho-0014", "text": "kyc ke liye docs: aadhaar 4554-4101-4864 / pan DAPPI8693G", "spans": [{"start": 26, "end": 40, "kind": "aadhaar", "text": "4554-4101-4864"}, {"start": 47, "end": 57, "kind": "pan", "text": "DAPPI8693G"}], "kind": "mixed", "messy": true}
+{"id": "ho-0015", "text": "call me on 9000067863 kal subah", "spans": [{"start": 11, "end": 21, "kind": "phone", "text": "9000067863"}], "kind": "phone", "messy": false}
+{"id": "ho-0016", "text": "mera number +91 9000030289 hai, OTP nahi aa raha", "spans": [{"start": 12, "end": 26, "kind": "phone", "text": "+91 9000030289"}], "kind": "phone", "messy": true}
+{"id": "ho-0017", "text": "mob no 90000 31877 pe callback karo", "spans": [{"start": 7, "end": 18, "kind": "phone", "text": "90000 31877"}], "kind": "phone", "messy": true}
+{"id": "ho-0018", "text": "naya mobile ९००००३९५९५ register karna hai", "spans": [{"start": 12, "end": 22, "kind": "phone", "text": "९००००३९५९५"}], "kind": "phone", "messy": true}
+{"id": "ho-0019", "text": "phone 9OOOO5225O band tha kal, ab chalu hai", "spans": [{"start": 6, "end": 16, "kind": "phone", "text": "9OOOO5225O"}], "kind": "phone", "messy": true}
+{"id": "ho-0020", "text": "number hai nau zero zero zero zero zero teen nau nau paanch, note kar lo", "spans": [{"start": 11, "end": 59, "kind": "phone", "text": "nau zero zero zero zero zero teen nau nau paanch"}], "kind": "phone", "messy": true}
+{"id": "ho-0021", "text": "purana no 9000090040 hata ke 9000086562 daal do", "spans": [{"start": 10, "end": 20, "kind": "phone", "text": "9000090040"}, {"start": 29, "end": 39, "kind": "phone", "text": "9000086562"}], "kind": "phone", "messy": false}
+{"id": "ho-0022", "text": "whatsapp +91 9000037290 pe statement bhej sakte ho kya", "spans": [{"start": 9, "end": 23, "kind": "phone", "text": "+91 9000037290"}], "kind": "phone", "messy": true}
+{"id": "ho-0023", "text": "UPI id fake_776@paytm pe paisa atak gaya", "spans": [{"start": 7, "end": 21, "kind": "upi", "text": "fake_776@paytm"}], "kind": "upi", "messy": false}
+{"id": "ho-0024", "text": "9000000410@okhdfcbank se payment fail, amount 999.50 kat gaya", "spans": [{"start": 0, "end": 21, "kind": "upi", "text": "9000000410@okhdfcbank"}], "kind": "upi", "messy": false}
+{"id": "ho-0025", "text": "refund is vpa pe daal do fake_591@okaxis", "spans": [{"start": 25, "end": 40, "kind": "upi", "text": "fake_591@okaxis"}], "kind": "upi", "messy": false}
+{"id": "ho-0026", "text": "gpay wala id fake_939@paytm hai aur number 9000022849", "spans": [{"start": 13, "end": 27, "kind": "upi", "text": "fake_939@paytm"}, {"start": 43, "end": 53, "kind": "phone", "text": "9000022849"}], "kind": "mixed", "messy": false}
+{"id": "ho-0027", "text": "dost ko bhejna tha test439@okhdfcbank pe galti se test314@ybl pe chala gaya", "spans": [{"start": 19, "end": 37, "kind": "upi", "text": "test439@okhdfcbank"}, {"start": 50, "end": 61, "kind": "upi", "text": "test314@ybl"}], "kind": "upi", "messy": false}
+{"id": "ho-0028", "text": "phonepe upi 9000000081@oksbi block ho gaya kya", "spans": [{"start": 12, "end": 28, "kind": "upi", "text": "9000000081@oksbi"}], "kind": "upi", "messy": false}
+{"id": "ho-0029", "text": "account no 9089373247640 me salary nahi aayi", "spans": [{"start": 11, "end": 24, "kind": "bank", "text": "9089373247640"}], "kind": "bank", "messy": false}
+{"id": "ho-0030", "text": "a/c 9011756219, ifsc DEMO0272551, isme transfer karna hai", "spans": [{"start": 4, "end": 14, "kind": "bank", "text": "9011756219"}, {"start": 21, "end": 32, "kind": "bank", "text": "DEMO0272551"}], "kind": "bank", "messy": false}
+{"id": "ho-0031", "text": "khata number 9897-1855-4933-01 hai, balance batao", "spans": [{"start": 13, "end": 30, "kind": "bank", "text": "9897-1855-4933-01"}], "kind": "bank", "messy": true}
+{"id": "ho-0032", "text": "acct 9O1O85O81 se 4,50,000 debit hua bina bataye", "spans": [{"start": 5, "end": 14, "kind": "bank", "text": "9O1O85O81"}], "kind": "bank", "messy": true}
+{"id": "ho-0033", "text": "mera bank account ९३५६८८९३३०५२ hai, passbook print chahiye", "spans": [{"start": 18, "end": 30, "kind": "bank", "text": "९३५६८८९३३०५२"}], "kind": "bank", "messy": true}
+{"id": "ho-0034", "text": "beneficiary add karo: 980414193690 DEMO0228567", "spans": [{"start": 22, "end": 34, "kind": "bank", "text": "980414193690"}, {"start": 35, "end": 46, "kind": "bank", "text": "DEMO0228567"}], "kind": "bank", "messy": false}
+{"id": "ho-0035", "text": "IFSC DEMO0939658 sahi hai kya branch ka", "spans": [{"start": 5, "end": 16, "kind": "bank", "text": "DEMO0939658"}], "kind": "bank", "messy": false}
+{"id": "ho-0036", "text": "ifsc code demo0183135 dala tha, error aa raha", "spans": [{"start": 10, "end": 21, "kind": "bank", "text": "demo0183135"}], "kind": "bank", "messy": true}
+{"id": "ho-0037", "text": "loan EMI is khate se kato 98534381653118, ifsc DEMO0888752", "spans": [{"start": 26, "end": 40, "kind": "bank", "text": "98534381653118"}, {"start": 47, "end": 58, "kind": "bank", "text": "DEMO0888752"}], "kind": "bank", "messy": false}
+{"id": "ho-0038", "text": "email fake.id11@example.com pe statement mail karo", "spans": [{"start": 6, "end": 27, "kind": "email", "text": "fake.id11@example.com"}], "kind": "email", "messy": false}
+{"id": "ho-0039", "text": "meri mail id demo.user64@example.com hai, purani wali delete kar do", "spans": [{"start": 13, "end": 36, "kind": "email", "text": "demo.user64@example.com"}], "kind": "email", "messy": false}
+{"id": "ho-0040", "text": "fake.id53@example.com par OTP kyu nahi aata", "spans": [{"start": 0, "end": 21, "kind": "email", "text": "fake.id53@example.com"}], "kind": "email", "messy": false}
+{"id": "ho-0041", "text": "email change: demo.user61@example.com se demo.user12@example.com", "spans": [{"start": 14, "end": 37, "kind": "email", "text": "demo.user61@example.com"}, {"start": 41, "end": 64, "kind": "email", "text": "demo.user12@example.com"}], "kind": "email", "messy": false}
+{"id": "ho-0042", "text": "aadhar 346470100293", "spans": [{"start": 7, "end": 19, "kind": "aadhaar", "text": "346470100293"}], "kind": "aadhaar", "messy": false}
+{"id": "ho-0043", "text": "VRAPL4969A", "spans": [{"start": 0, "end": 10, "kind": "pan", "text": "VRAPL4969A"}], "kind": "pan", "messy": false}
+{"id": "ho-0044", "text": "9000082672", "spans": [{"start": 0, "end": 10, "kind": "phone", "text": "9000082672"}], "kind": "phone", "messy": false}
+{"id": "ho-0045", "text": "demo.748@okaxis", "spans": [{"start": 0, "end": 15, "kind": "upi", "text": "demo.748@okaxis"}], "kind": "upi", "messy": false}
+{"id": "ho-0046", "text": "kyc form: naam demo user, aadhar 6084 8719 6369, pan YVLPY0753K, mobile 9000046933, email fake.id20@example.com", "spans": [{"start": 33, "end": 47, "kind": "aadhaar", "text": "6084 8719 6369"}, {"start": 53, "end": 63, "kind": "pan", "text": "YVLPY0753K"}, {"start": 72, "end": 82, "kind": "phone", "text": "9000046933"}, {"start": 90, "end": 111, "kind": "email", "text": "fake.id20@example.com"}], "kind": "mixed", "messy": true}
+{"id": "ho-0047", "text": "claim ke liye a/c 934920049936 ifsc DEMO0962102 upi 9000000167@ybl phone 9000039483", "spans": [{"start": 18, "end": 30, "kind": "bank", "text": "934920049936"}, {"start": 36, "end": 47, "kind": "bank", "text": "DEMO0962102"}, {"start": 52, "end": 66, "kind": "upi", "text": "9000000167@ybl"}, {"start": 73, "end": 83, "kind": "phone", "text": "9000039483"}], "kind": "mixed", "messy": false}
+{"id": "ho-0048", "text": "bhaiii jaldiii!!! aadhar=399256139071!!! account freeze ho gaya", "spans": [{"start": 25, "end": 37, "kind": "aadhaar", "text": "399256139071"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0049", "text": "pls pls update kardo mera no.9000094922thank you", "spans": [{"start": 29, "end": 39, "kind": "phone", "text": "9000094922"}], "kind": "phone", "messy": false}
+{"id": "ho-0050", "text": "Aadhar:-5768-2045-3456 Mob:-9000061777 PAN:-KYIPR4689V", "spans": [{"start": 8, "end": 22, "kind": "aadhaar", "text": "5768-2045-3456"}, {"start": 28, "end": 38, "kind": "phone", "text": "9000061777"}, {"start": 44, "end": 54, "kind": "pan", "text": "KYIPR4689V"}], "kind": "mixed", "messy": true}
+{"id": "ho-0051", "text": "UTR 715701450841 wala transaction abhi tak pending hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0052", "text": "txn ref no 291149828971 check karo, 500 ka tha", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0053", "text": "order id FD4033759901 ka refund kab milega", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0054", "text": "ticket TKT3254088427 raise kiya tha, koi jawab nahi", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0055", "text": "Rs 1,299 ka EMI do baar kat gaya", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0056", "text": "mera CIBIL score 782 hai, loan milega kya", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0057", "text": "pincode 141001 wali branch ka timing batao", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0058", "text": "12/11/2026 ko 500 jama kiya tha", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0059", "text": "ATM se 5000 nikale par cash nahi aaya", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0060", "text": "card ke last 4 digit 4321 hai, block karo", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0061", "text": "reference number 883608401266 note kar liya maine", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0062", "text": "FD number TKT2407276341 mature kab hoga", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0063", "text": "toll free 1800 000 0000 pe koi uthata nahi", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0064", "text": "cheque no 000123 bounce ho gaya", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0065", "text": "interest rate 7.25% hai ya 7.5%", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0066", "text": "aadhar link karne ka last date kya hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0067", "text": "pan card kho gaya, naya kaise banau", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0068", "text": "upi limit ek din me kitni hoti hai", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0069", "text": "net banking password bhool gaya yaar", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0070", "text": "@support koi hai? 2 ghante se wait kar raha", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0071", "text": "IMPS ref 627025947287 fail, paisa wapas do", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0072", "text": "invoice INV-2026-00981 ka payment ho gaya", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0073", "text": "balance 1,23,456 dikha raha, sahi hai?", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0074", "text": "mera 9 baje ka appointment tha branch me", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0075", "text": "otp 6 digit ka aata hai na?", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0076", "text": "UTR 448735968283 aur mera number 9000066948 hai, dekh lo", "spans": [{"start": 33, "end": 43, "kind": "phone", "text": "9000066948"}], "kind": "phone", "messy": false}
+{"id": "ho-0077", "text": "order TKT5485407959 ke paise test624@okhdfcbank pe bhejo", "spans": [{"start": 29, "end": 47, "kind": "upi", "text": "test624@okhdfcbank"}], "kind": "upi", "messy": false}
+{"id": "ho-0078", "text": "1,299 bheje the 9000020413 wale ko, UTR 589773145011", "spans": [{"start": 16, "end": 26, "kind": "phone", "text": "9000020413"}], "kind": "phone", "messy": false}
+{"id": "ho-0079", "text": "ticket FD8386439942: aadhar 905503744204 verify pending", "spans": [{"start": 28, "end": 40, "kind": "aadhaar", "text": "905503744204"}], "kind": "aadhaar", "messy": false}
+{"id": "ho-0080", "text": "account 97248982416468 me 999.50 credit hua, UTR 446748310547", "spans": [{"start": 8, "end": 22, "kind": "bank", "text": "97248982416468"}], "kind": "bank", "messy": false}
+{"id": "ho-0081", "text": "pehle 4 digit 4275", "spans": [{"start": 14, "end": 18, "kind": "aadhaar", "text": "4275", "group": 1}], "kind": "aadhaar", "messy": true, "conversationId": "c081"}
+{"id": "ho-0082", "text": "baaki 68765571 ye rahe", "spans": [{"start": 6, "end": 14, "kind": "aadhaar", "text": "68765571", "group": 1}], "kind": "aadhaar", "messy": true, "conversationId": "c081"}
+{"id": "ho-0083", "text": "number aadha bhej raha 90000", "spans": [{"start": 23, "end": 28, "kind": "phone", "text": "90000", "group": 2}], "kind": "phone", "messy": true, "conversationId": "c083"}
+{"id": "ho-0084", "text": "aur aage 41608", "spans": [{"start": 9, "end": 14, "kind": "phone", "text": "41608", "group": 2}], "kind": "phone", "messy": true, "conversationId": "c083"}
+{"id": "ho-0085", "text": "account no start 90491", "spans": [{"start": 17, "end": 22, "kind": "bank", "text": "90491", "group": 3}], "kind": "bank", "messy": true, "conversationId": "c085"}
+{"id": "ho-0086", "text": "end me 3991286", "spans": [{"start": 7, "end": 14, "kind": "bank", "text": "3991286", "group": 3}], "kind": "bank", "messy": true, "conversationId": "c085"}
+{"id": "ho-0087", "text": "pan ka first part LZSPZ", "spans": [{"start": 18, "end": 23, "kind": "pan", "text": "LZSPZ", "group": 4}], "kind": "pan", "messy": true, "conversationId": "c087"}
+{"id": "ho-0088", "text": "aur last 6441Z", "spans": [{"start": 9, "end": 14, "kind": "pan", "text": "6441Z", "group": 4}], "kind": "pan", "messy": true, "conversationId": "c087"}
+{"id": "ho-0089", "text": "ye lo mera aadhar २७६११०५५११६८ aur mobile ९००००९६७६२", "spans": [{"start": 18, "end": 30, "kind": "aadhaar", "text": "२७६११०५५११६८"}, {"start": 42, "end": 52, "kind": "phone", "text": "९००००९६७६२"}], "kind": "mixed", "messy": true}
+{"id": "ho-0090", "text": "aadhar no. 708394316449 hai, pan FPRPT2038Z", "spans": [{"start": 11, "end": 23, "kind": "aadhaar", "text": "708394316449"}, {"start": 33, "end": 43, "kind": "pan", "text": "FPRPT2038Z"}], "kind": "mixed", "messy": false}
+{"id": "ho-0091", "text": "kyc: LLBPS5868Q/613469219212/9000050888", "spans": [{"start": 5, "end": 15, "kind": "pan", "text": "LLBPS5868Q"}, {"start": 16, "end": 28, "kind": "aadhaar", "text": "613469219212"}, {"start": 29, "end": 39, "kind": "phone", "text": "9000050888"}], "kind": "mixed", "messy": false}
+{"id": "ho-0092", "text": "upi fake_793@okhdfcbank, mail demo.user67@example.com, dono update", "spans": [{"start": 4, "end": 23, "kind": "upi", "text": "fake_793@okhdfcbank"}, {"start": 30, "end": 53, "kind": "email", "text": "demo.user67@example.com"}], "kind": "mixed", "messy": false}
+{"id": "ho-0093", "text": "aadhaar ke aakhri digit galat print hue, sahi number 2601 9052 2729 hai", "spans": [{"start": 53, "end": 67, "kind": "aadhaar", "text": "2601 9052 2729"}], "kind": "aadhaar", "messy": true}
+{"id": "ho-0094", "text": "mere papa ka number 9000073221 aur khata 92491901100 hai", "spans": [{"start": 20, "end": 30, "kind": "phone", "text": "9000073221"}, {"start": 41, "end": 52, "kind": "bank", "text": "92491901100"}], "kind": "mixed", "messy": false}
+{"id": "ho-0095", "text": "naya khata khula 924410059, ispe fake_952@ybl link karo", "spans": [{"start": 17, "end": 26, "kind": "bank", "text": "924410059"}, {"start": 33, "end": 45, "kind": "upi", "text": "fake_952@ybl"}], "kind": "mixed", "messy": false}
+{"id": "ho-0096", "text": "statement fake.id36@example.com pe aur sms +91 9000058940 pe", "spans": [{"start": 10, "end": 31, "kind": "email", "text": "fake.id36@example.com"}, {"start": 43, "end": 57, "kind": "phone", "text": "+91 9000058940"}], "kind": "mixed", "messy": true}
+{"id": "ho-0097", "text": "ifsc DEMO0463906 a/c 9798 1168 48 naam demo grahak", "spans": [{"start": 5, "end": 16, "kind": "bank", "text": "DEMO0463906"}, {"start": 21, "end": 33, "kind": "bank", "text": "9798 1168 48"}], "kind": "bank", "messy": true}
+{"id": "ho-0098", "text": "thanks bhai kaam ho gaya", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0099", "text": "band karo mera account, bahut pareshan ho gaya service se", "spans": [], "kind": "trap", "messy": false}
+{"id": "ho-0100", "text": "app baar baar crash ho raha hai, kuch karo", "spans": [], "kind": "trap", "messy": false}
