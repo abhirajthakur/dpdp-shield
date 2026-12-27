@@ -20,7 +20,7 @@ FastAPI route (deps -> registry)
 [2] detect PII (Aadhaar, PAN, phone, UPI, email, bank, IFSC)
     |
     v
-[3] tokenize: real values -> Fernet-encrypted SQLite vault
+[3] tokenize: real values -> Fernet-encrypted Postgres vault
     |           only <AADHAAR_1>-style tokens leave
     v
 [4] masked text -> LLM (Groq openai/gpt-oss-20b or FakeLLM)
@@ -29,7 +29,7 @@ FastAPI route (deps -> registry)
 [5] restore tokens for the owning user
     |
     v
-[6] audit log (SQLite, masked text only)
+[6] audit log (Postgres, masked text only)
     |
     v
 reply returned to the app
@@ -47,7 +47,7 @@ API surface:
 - `GET /api/evals/latest` — saved dev evaluation results
 - `GET /health` — health check
 
-Storage/adapters: SQLite + Fernet for the encrypted vault, SQLite for audit, Chroma for vector storage/erasure, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
+Storage/adapters: Postgres (Docker Compose + Alembic migrations) with Fernet for the encrypted vault and a Postgres audit log, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
 
 ## Eval table (Before -> After)
 
@@ -88,7 +88,7 @@ Decisions:
 - Use rule-based detectors with checksums and Hinglish normalization (Devanagari digits, whitespace, lowercase) plus an original-position map instead of a trained NER model.
 - Fail closed: missing purpose/consent or detector/tokenizer errors block the request before the LLM is called.
 - Keep raw PII only in the encrypted vault; send tokens to the LLM and write only masked text to the audit log.
-- Keep adapters behind domain ports, built only through `registry.py` and injected into routes with FastAPI `Depends`.
+- Keep adapters behind domain ports, built only through `registry.py` and injected into routes with FastAPI `Depends`. Store adapters share a request-scoped SQLAlchemy session yielded from `core/database.py`.
 
 Three things to improve next:
 
@@ -113,7 +113,7 @@ Groq list price checked on 27 Dec 2026: $0.17 per million input tokens and $0.36
 
 Hard limits:
 
-- Never send raw PII to the LLM, logs, errors, audit log or vector store; real values belong only in the encrypted vault.
+- Never send raw PII to the LLM, logs, errors or audit log; real values belong only in the encrypted vault.
 - Never call the LLM when purpose or consent reference is missing, or when detection/tokenization fails.
 - Never restore a token for a user who does not own it.
 - Never report erasure success when any store fails.
@@ -121,16 +121,18 @@ Hard limits:
 - Never open, print or tune against the held-out set.
 - Never claim legal compliance; this project is **DPDP-aligned** only.
 
-Out of scope for v1: names and addresses, trained NER, login, Docker, Postgres.
+Out of scope for v1: names and addresses, trained NER, login, Redis, Kubernetes, streaming.
 
 ## Run locally
 
 Backend (Python, uv):
 
 ```bash
+docker compose up -d db
 cd backend
 cp .env.example .env   # set VAULT_ENCRYPTION_KEY and LLM_PROVIDER (fake or groq)
 uv sync
+uv run alembic upgrade head
 uv run pytest
 uv run ruff check .
 uv run python -m dpdp_shield.evals.run --set dev --baseline presidio
@@ -155,13 +157,14 @@ The held-out set is not part of normal development runs; run it only when explic
 ```text
 backend/
   src/dpdp_shield/
-    core/            config.py, normalizer.py
-    domain/          models.py, ports.py
+    core/            config.py, database.py, normalizer.py
+    domain/          models.py, ports/
     services/        pipeline.py, tokenizer.py, erasure.py
-    adapters/        detectors/, llm/, stores/
+    adapters/        detectors/, llm/, stores/ (models/, vault.py, audit.py)
     evals/           run.py, metrics.py, presidio.py
     api/             app.py, deps.py, schemas.py, routes/
-    registry.py      builds adapters from settings
+    registry.py      builds adapters from settings and the DB session
+  migrations/        Alembic migrations (alembic.ini at backend root)
   data/              dev/, heldout/
   reports/           saved reports (git-ignored)
   tests/

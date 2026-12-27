@@ -1,4 +1,4 @@
-"""SQLite audit log store.
+"""Postgres audit log store.
 
 Only masked text is recorded -- never raw PII. Every entry carries a
 ``user_id``.
@@ -6,91 +6,53 @@ Only masked text is recorded -- never raw PII. Every entry carries a
 
 from __future__ import annotations
 
-import sqlite3
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from dpdp_shield.adapters.stores.models.audit import AuditLogEntry
 from dpdp_shield.domain.models import AuditEntry
 from dpdp_shield.domain.ports import AuditLog
 
 
-class SQLiteAuditLog(AuditLog):
-    """SQLite-backed audit log."""
+class PostgresAuditLog(AuditLog):
+    """Postgres-backed audit log."""
 
-    def __init__(self, db_path: str) -> None:
-        self._db_path = db_path
-        self._init_db()
-
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self._db_path)
-        conn.execute("PRAGMA foreign_keys = ON")
-        return conn
-
-    def _init_db(self) -> None:
-        import os
-
-        os.makedirs(os.path.dirname(self._db_path), exist_ok=True)
-        with self._connect() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS audit_entries (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id TEXT NOT NULL,
-                    purpose TEXT NOT NULL,
-                    consent_ref TEXT NOT NULL,
-                    masked_text TEXT NOT NULL,
-                    tokens_count INTEGER NOT NULL,
-                    timestamp TEXT NOT NULL,
-                    decision TEXT NOT NULL,
-                    reason TEXT NOT NULL DEFAULT ""
-                )
-                """
-            )
-            conn.commit()
+    def __init__(self, session: Session) -> None:
+        self._session = session
 
     def append(self, entry: AuditEntry) -> None:
         """Append an audit entry (masked text only -- never raw PII)."""
-        with self._connect() as conn:
-            conn.execute(
-                """
-                INSERT INTO audit_entries
-                (user_id, purpose, consent_ref, masked_text, tokens_count,
-                 timestamp, decision, reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    entry.user_id,
-                    entry.purpose,
-                    entry.consent_ref,
-                    entry.masked_text,
-                    entry.tokens_count,
-                    entry.timestamp,
-                    entry.decision,
-                    entry.reason,
-                ),
+        self._session.add(
+            AuditLogEntry(
+                user_id=entry.user_id,
+                purpose=entry.purpose,
+                consent_ref=entry.consent_ref,
+                masked_text=entry.masked_text,
+                tokens_count=entry.tokens_count,
+                timestamp=entry.timestamp,
+                decision=entry.decision,
+                reason=entry.reason,
             )
-            conn.commit()
+        )
+        self._session.commit()
 
     def entries_for_user(self, user_id: str) -> list[AuditEntry]:
         """Return audit entries for ``user_id`` (masked text only)."""
-        with self._connect() as conn:
-            rows = conn.execute(
-                """
-                SELECT user_id, purpose, consent_ref, masked_text, tokens_count,
-                       timestamp, decision, reason
-                FROM audit_entries WHERE user_id = ?
-                ORDER BY id
-                """,
-                (user_id,),
-            ).fetchall()
+        rows = self._session.scalars(
+            select(AuditLogEntry)
+            .where(AuditLogEntry.user_id == user_id)
+            .order_by(AuditLogEntry.id)
+        ).all()
         return [
             AuditEntry(
-                user_id=r[0],
-                purpose=r[1],
-                consent_ref=r[2],
-                masked_text=r[3],
-                tokens_count=r[4],
-                timestamp=r[5],
-                decision=r[6],
-                reason=r[7],
+                user_id=row.user_id,
+                purpose=row.purpose,
+                consent_ref=row.consent_ref,
+                masked_text=row.masked_text,
+                tokens_count=row.tokens_count,
+                timestamp=row.timestamp,
+                decision=row.decision,
+                reason=row.reason,
             )
-            for r in rows
+            for row in rows
         ]

@@ -12,19 +12,16 @@ class Settings(BaseSettings):
     app_name: str = "dpdp-shield"
     environment: str = "development"
     vault_encryption_key: str = ""
-    vault_db_path: str = "data/vault.sqlite"
+
+    # Postgres configuration
+    database_url: str = "postgresql+psycopg://dpdp:dpdp@localhost:5432/dpdp_shield"
+    test_database_url: str = "postgresql+psycopg://dpdp:dpdp@localhost:5432/dpdp_shield_test"
 
     # LLM configuration
     llm_provider: str = "fake"  # "fake" or "groq"
     groq_model: str = "openai/gpt-oss-20b"
     groq_api_key: str = ""
     groq_base_url: str = "https://api.groq.com/openai/v1"
-
-    # Audit configuration
-    audit_db_path: str = "data/audit.sqlite"
-
-    # Chroma configuration
-    chroma_db_path: str = "data/chroma.sqlite"
 
     model_config = {
         "env_file": ".env",

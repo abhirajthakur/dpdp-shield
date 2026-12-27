@@ -1,6 +1,6 @@
 """Domain models for DPDP Shield.
 
-The domain layer imports no other project module and no FastAPI, Groq or Chroma.
+The domain layer imports no other project module and no FastAPI, Groq or database library.
 """
 
 from __future__ import annotations
