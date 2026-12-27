@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException
+
+from dpdp_shield.api.deps import (
+    get_audit_log_store,
+    get_detector_list,
+    get_llm_client,
+    get_vault_store,
+)
 from dpdp_shield.api.schemas import ChatRequest, ChatResponse, ErrorDetail, ErrorResponse
-from dpdp_shield.core.config import settings
-from dpdp_shield.registry import build_audit_log, build_detectors, build_llm, build_vault
+from dpdp_shield.domain.ports import LLM, AuditLog, Detector, Vault
 from dpdp_shield.services.pipeline import run_pipeline
 
 router = APIRouter(tags=["chat"])
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
+async def chat(
+    request: ChatRequest,
+    detectors: Annotated[list[Detector], Depends(get_detector_list)],
+    vault: Annotated[Vault, Depends(get_vault_store)],
+    llm: Annotated[LLM, Depends(get_llm_client)],
+    audit_log: Annotated[AuditLog, Depends(get_audit_log_store)],
+) -> ChatResponse:
     """POST /chat — process a user message and return an LLM reply.
 
     Fail-closed: missing purpose or consent ref blocks the call.
@@ -37,12 +50,6 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 ),
             ).model_dump(by_alias=True),
         )
-
-    # Get dependencies from the shared registry.
-    detectors = build_detectors(settings)
-    vault = build_vault(settings)
-    llm = build_llm(settings)
-    audit_log = build_audit_log(settings)
 
     # Run the full pipeline.
     result = run_pipeline(

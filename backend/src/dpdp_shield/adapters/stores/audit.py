@@ -70,7 +70,7 @@ class SQLiteAuditLog(AuditLog):
             conn.commit()
 
     def entries_for_user(self, user_id: str) -> list[AuditEntry]:
-        """Return all audit entries for a user (for testing)."""
+        """Return audit entries for ``user_id`` (masked text only)."""
         with self._connect() as conn:
             rows = conn.execute(
                 """

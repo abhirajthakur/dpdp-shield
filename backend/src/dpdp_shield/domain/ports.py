@@ -86,6 +86,11 @@ class AuditLog(ABC):
         """Append an audit entry."""
         raise NotImplementedError
 
+    @abstractmethod
+    def entries_for_user(self, user_id: str) -> list[AuditEntry]:
+        """Return audit entries for ``user_id`` (masked text only)."""
+        raise NotImplementedError
+
 
 class ErasureStore(ABC):
     """Interface for a user-data store that supports erasure.

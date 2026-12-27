@@ -6,18 +6,34 @@ Returns audit entries for a given user. Only masked text is ever exposed
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, Query
+
+from dpdp_shield.api.deps import get_audit_log_store
 from dpdp_shield.api.schemas import AuditEntryResponse
-from dpdp_shield.core.config import settings
-from dpdp_shield.registry import build_audit_log
+from dpdp_shield.domain.ports import AuditLog
 
 router = APIRouter(tags=["audit"])
 
 
 @router.get("/audit", response_model=list[AuditEntryResponse])
-def get_audit(userId: str = Query(..., alias="userId")) -> list[AuditEntryResponse]:
+def get_audit(
+    userId: Annotated[str, Query(alias="userId")],
+    audit_log: Annotated[AuditLog, Depends(get_audit_log_store)],
+) -> list[AuditEntryResponse]:
     """Return audit entries for ``userId`` (masked text only)."""
-    audit_log = build_audit_log(settings)
     entries = audit_log.entries_for_user(userId)
-    return [AuditEntryResponse.model_validate(e) for e in entries]
+    return [
+        AuditEntryResponse(
+            userId=e.user_id,
+            purpose=e.purpose,
+            consentRef=e.consent_ref,
+            maskedText=e.masked_text,
+            tokensCount=e.tokens_count,
+            timestamp=e.timestamp,
+            decision=e.decision,
+            reason=e.reason,
+        )
+        for e in entries
+    ]

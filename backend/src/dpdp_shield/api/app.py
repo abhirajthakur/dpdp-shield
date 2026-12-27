@@ -11,7 +11,7 @@ from dpdp_shield.api.routes.users import router as users_router
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="dpdp-shield", docs_url="/docs", redoc_url="/redoc")
+    app = FastAPI(title="dpdp-shield")
 
     app.add_middleware(
         CORSMiddleware,

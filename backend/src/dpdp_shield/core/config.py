@@ -3,6 +3,8 @@
 All configuration comes from here. No os.getenv elsewhere in the project.
 """
 
+from functools import lru_cache
+
 from pydantic_settings import BaseSettings
 
 
@@ -30,4 +32,10 @@ class Settings(BaseSettings):
     }
 
 
-settings = Settings()
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings."""
+    return Settings()
+
+
+settings = get_settings()
