@@ -47,11 +47,21 @@ def build_vault(settings: Settings) -> Vault:
 def build_llm(settings: Settings) -> LLM:
     """Build the LLM adapter from settings."""
     if settings.llm_provider == "groq":
+        api_key = settings.groq_api_key
+        model = settings.groq_model
+
+        if not api_key or not api_key.strip():
+            raise ValueError("GROQ_API_KEY is not configured.")
+
+        if not model or not model.strip():
+            raise ValueError("GROQ_MODEL is not configured.")
+
         return GroqLLM(
             api_key=settings.groq_api_key,
-            model=settings.llm_model,
+            model=settings.groq_model,
             base_url=settings.groq_base_url,
         )
+
     return FakeLLM()
 
 
