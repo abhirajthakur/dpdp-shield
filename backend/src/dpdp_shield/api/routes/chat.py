@@ -2,28 +2,29 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from dpdp_shield.api.deps import (
+    get_api_key_id,
     get_audit_log_store,
     get_detector_list,
     get_llm_client,
-    get_vault_store,
 )
 from dpdp_shield.api.schemas import ChatRequest, ChatResponse, ErrorDetail, ErrorResponse
-from dpdp_shield.domain.ports import LLM, AuditLog, Detector, Vault
+from dpdp_shield.domain.ports import LLM, AuditLog, Detector
 from dpdp_shield.services.pipeline import run_pipeline
 
 router = APIRouter(tags=["chat"])
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(
+def chat(
     request: ChatRequest,
+    api_key_id: Annotated[uuid.UUID, Depends(get_api_key_id)],
     detectors: Annotated[list[Detector], Depends(get_detector_list)],
-    vault: Annotated[Vault, Depends(get_vault_store)],
     llm: Annotated[LLM, Depends(get_llm_client)],
     audit_log: Annotated[AuditLog, Depends(get_audit_log_store)],
 ) -> ChatResponse:
@@ -31,6 +32,7 @@ async def chat(
 
     Fail-closed: missing purpose or consent ref blocks the call.
     Raw PII never reaches the LLM or the audit log.
+    Token mapping is in-memory and discarded after the request.
     """
     # Validate purpose and consent (fail closed).
     if not request.purpose or not request.purpose.strip():
@@ -45,20 +47,18 @@ async def chat(
         raise HTTPException(
             status_code=400,
             detail=ErrorResponse(
-                error=ErrorDetail(
-                    code="missing_consent", message="consent reference is required"
-                ),
+                error=ErrorDetail(code="missing_consent", message="consent reference is required"),
             ).model_dump(by_alias=True),
         )
 
-    # Run the full pipeline.
+    # Run the full pipeline (stateless, no vault).
     result = run_pipeline(
         text=request.message,
+        api_key_id=api_key_id,
         user_id=request.userId,
         purpose=request.purpose,
         consent_ref=request.consentRef,
         detectors=detectors,
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
