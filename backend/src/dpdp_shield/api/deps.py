@@ -61,8 +61,8 @@ def get_user_store(
 
 def get_current_user(
     authorization: Annotated[str | None, Header()] = None,
-    key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)] = None,
-    user_store: Annotated[UserStore, Depends(get_user_store)] = None,
+    key_store: Annotated[ApiKeyStore | None, Depends(get_api_key_store)] = None,
+    user_store: Annotated[UserStore | None, Depends(get_user_store)] = None,
 ) -> User:
     """Authenticate via ``Authorization: Bearer <session_token>`` and return the user.
 
@@ -83,6 +83,9 @@ def get_current_user(
             detail=_error_response("unauthorized", "Invalid Authorization header"),
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    assert key_store is not None
+    assert user_store is not None
 
     user_id = user_store.get_user_by_session_token(token)
     if user_id is None:
