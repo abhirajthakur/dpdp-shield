@@ -1,77 +1,83 @@
-"""User data routes: GET /users, GET /users/{userId}/data, DELETE /users/{userId}.
+"""User routes: signup, signin, me.
 
-Provides one-call erasure of a user's data across all registered stores.
+Internal platform users own API keys. End customers (whose chats are
+processed) are identified by ``userId`` in chat/audit requests and are
+not stored by DPDP Shield.
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
-from dpdp_shield.api.deps import get_erasure_store_list
-from dpdp_shield.api.schemas import ErasureReceiptResponse, UserDataResponse
-from dpdp_shield.domain.models import ErasureReceipt
-from dpdp_shield.domain.ports import ErasureStore
-from dpdp_shield.services.erasure import erase_user as _erase_user
+from dpdp_shield.api.deps import (
+    get_api_key_store,
+    get_current_user_from_credentials,
+    get_user_store,
+)
+from dpdp_shield.api.schemas import (
+    ErrorDetail,
+    ErrorResponse,
+    SigninRequest,
+    SigninResponse,
+    SignupRequest,
+    SignupResponse,
+    UserResponse,
+)
+from dpdp_shield.domain.models import User
+from dpdp_shield.domain.ports import ApiKeyStore, UserStore
+from dpdp_shield.services.user import signin_user, signup_user
 
 router = APIRouter(tags=["users"])
 
 
-@router.get("/users", response_model=list[str])
-def list_users(
-    stores: Annotated[list[ErasureStore], Depends(get_erasure_store_list)],
-) -> list[str]:
-    """Return all user IDs that have data in any registered store."""
-    users: set[str] = set()
-    for store in stores:
-        try:
-            users.update(store.list_users())
-        except Exception:  # noqa: BLE001, S110
-            # If one store fails, continue with others
-            pass
-    return sorted(users)
+@router.post("/users/signup", response_model=SignupResponse, status_code=201)
+def signup(
+    request: SignupRequest,
+    key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
+    user_store: Annotated[UserStore, Depends(get_user_store)],
+) -> SignupResponse:
+    """Create a new internal platform user with email+password.
 
-
-@router.get("/users/{user_id}/data", response_model=UserDataResponse)
-def get_user_data(
-    user_id: str,
-    stores: Annotated[list[ErasureStore], Depends(get_erasure_store_list)],
-) -> UserDataResponse:
-    """Return masked data for ``user_id`` (never raw PII)."""
-    all_data: list[dict] = []
-    for store in stores:
-        try:
-            data = store.get_user_data(user_id)
-            all_data.extend(data)
-        except Exception:  # noqa: BLE001, S110
-            pass
-    return UserDataResponse(userId=user_id, data=all_data)
-
-
-@router.delete("/users/{user_id}", response_model=ErasureReceiptResponse)
-def erase_user_data(
-    user_id: str,
-    stores: Annotated[list[ErasureStore], Depends(get_erasure_store_list)],
-) -> ErasureReceiptResponse:
-    """Erase ``user_id``'s data from all registered stores.
-
-    Returns a receipt listing what was deleted and what must be retained.
+    Returns the user's id and email. A default API key is created for the user.
     """
-    receipt = erase_user_from_stores(user_id, stores)
-    return ErasureReceiptResponse(
-        deleted=receipt.deleted,
-        retained=[
-            {
-                "what": r.what,
-                "why": r.why,
-                "untilWhen": r.until_when,
-            }
-            for r in receipt.retained
-        ],
-    )
+    try:
+        user_id = signup_user(key_store, user_store, request.email, request.password)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                error=ErrorDetail(code="signup_error", message=str(exc)),
+            ).model_dump(by_alias=True),
+        ) from exc
+    return SignupResponse(userId=str(user_id), email=request.email.lower().strip())
 
 
-def erase_user_from_stores(user_id: str, stores: list[ErasureStore]) -> ErasureReceipt:
-    """Erase a user's data from the given stores (for testing)."""
-    return _erase_user(user_id, stores)
+@router.post("/users/signin", response_model=SigninResponse)
+def signin(
+    request: SigninRequest,
+    user_store: Annotated[UserStore, Depends(get_user_store)],
+) -> SigninResponse:
+    """Look up user by email and verify password.
+
+    Returns the user's id and email.
+    """
+    try:
+        user_id = signin_user(user_store, request.email, request.password)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                error=ErrorDetail(code="signin_error", message=str(exc)),
+            ).model_dump(by_alias=True),
+        ) from exc
+    return SigninResponse(userId=str(user_id), email=request.email.lower().strip())
+
+
+@router.get("/users/me", response_model=UserResponse)
+def get_me(
+    current_user: Annotated[User, Depends(get_current_user_from_credentials)],
+) -> UserResponse:
+    """Return the current user's info."""
+    return UserResponse(userId=str(current_user.id), email=current_user.email)

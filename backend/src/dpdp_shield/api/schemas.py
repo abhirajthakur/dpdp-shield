@@ -20,6 +20,105 @@ class ErrorResponse(BaseModel):
     error: ErrorDetail
 
 
+class SignupRequest(BaseModel):
+    email: str = Field(alias="email")
+    password: str = Field(alias="password")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class SignupResponse(BaseModel):
+    userId: str = Field(alias="userId")
+    email: str = Field(alias="email")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class SigninRequest(BaseModel):
+    email: str = Field(alias="email")
+    password: str = Field(alias="password")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class SigninResponse(BaseModel):
+    userId: str = Field(alias="userId")
+    email: str = Field(alias="email")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class UserResponse(BaseModel):
+    userId: str = Field(alias="userId")
+    email: str = Field(alias="email")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class ApiKeyInfo(BaseModel):
+    apiKeyId: str = Field(alias="apiKeyId")
+    name: str = Field(alias="name")
+    createdAt: str = Field(alias="createdAt")
+    revokedAt: str | None = Field(alias="revokedAt")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class ApiKeyCreateRequest(BaseModel):
+    name: str = Field(alias="name")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class ApiKeyCreateResponse(BaseModel):
+    apiKeyId: str = Field(alias="apiKeyId")
+    apiKey: str = Field(alias="apiKey")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class ApiKeyListResponse(BaseModel):
+    keys: list[ApiKeyInfo] = Field(alias="keys")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
+class RevokeApiKeyRequest(BaseModel):
+    keyId: str = Field(alias="keyId")
+
+    model_config = {
+        "alias_generator": camel_case_alias,
+        "populate_by_name": True,
+    }
+
+
 class ChatRequest(BaseModel):
     userId: str = Field(alias="userId")
     message: str = Field(alias="message")
@@ -61,50 +160,6 @@ class AuditEntryResponse(BaseModel):
     timestamp: str = Field(alias="timestamp")
     decision: str = Field(alias="decision")
     reason: str = Field(alias="reason")
-
-    model_config = {
-        "alias_generator": camel_case_alias,
-        "populate_by_name": True,
-    }
-
-
-class EvalResult(BaseModel):
-    tp: int = Field(alias="tp")
-    fp: int = Field(alias="fp")
-    fn: int = Field(alias="fn")
-    precision: float = Field(alias="precision")
-    recall: float = Field(alias="recall")
-    f1: float = Field(alias="f1")
-
-    model_config = {
-        "alias_generator": camel_case_alias,
-        "populate_by_name": True,
-    }
-
-
-class EvalsResponse(BaseModel):
-    set: str = Field(alias="set")
-    results: dict[str, EvalResult] = Field(alias="results")
-
-    model_config = {
-        "alias_generator": camel_case_alias,
-        "populate_by_name": True,
-    }
-
-
-class ErasureReceiptResponse(BaseModel):
-    deleted: list[str] = Field(alias="deleted")
-    retained: list[dict] = Field(alias="retained")
-
-    model_config = {
-        "alias_generator": camel_case_alias,
-        "populate_by_name": True,
-    }
-
-
-class UserDataResponse(BaseModel):
-    userId: str = Field(alias="userId")
-    data: list[dict] = Field(alias="data")
 
     model_config = {
         "alias_generator": camel_case_alias,
