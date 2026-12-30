@@ -29,7 +29,7 @@ It is a portfolio project using synthetic data only. The demo scenario is bank c
 
 ## Pipeline
 
-`authenticate -> rate limit -> check purpose and consent -> detect -> tokenize -> LLM -> restore -> audit`
+`authenticate -> check purpose and consent -> detect -> tokenize -> LLM -> restore -> audit`
 
 ## Architecture rules
 
@@ -37,41 +37,44 @@ It is a portfolio project using synthetic data only. The demo scenario is bank c
 - Imports point inward. `domain/` imports no other project module and no FastAPI, Groq or database library. `services/` uses `domain/` only.
 - Only `registry.py` creates concrete adapters. `api/deps.py` gets them from there.
 - All config comes from `core/config.py`. No `os.getenv` elsewhere.
-- Every stored record has an `app_id` and a `user_id`.
+- Every stored record has an `api_key_id` and a `user_id` (audit entries only; vault removed).
+- Every API key belongs to an internal `users` table row (user_id FK).
 
 ## Privacy and security rules
 
-- Raw PII never goes into logs, errors, the audit trail or an LLM request. Only the encrypted vault holds real values.
+- Raw PII never goes into logs, errors, the audit trail or an LLM request. Token mapping is in-memory and discarded after each request -- DPDP Shield does not store end customer PII.
 - Fail closed: if detection or tokenizing errors, or purpose or consent (or other lawful basis) is missing or withdrawn, do not call the LLM.
-- Tokens look like `<AADHAAR_1>`. A token is only restored for the app and user that own it.
+- Tokens look like `<AADHAAR_1>`. Tokens are restored per-request using an in-memory map; no cross-request restoration.
 - Mask a likely Aadhaar near words like "aadhar" even if the checksum fails.
 - Normalizing text must keep a map to the original character positions.
-- Erasure runs every registered user store and returns a receipt: deleted, retained, why, until when. Records that must be retained (DPDP Rule 8(3), at least one year) move to restricted storage. If any store fails, report it; never report success.
-- API keys are stored hashed. An app key can only reach its own users. Erasure, audit and evals need the admin role.
+- Erasure runs every registered user store and returns a receipt: deleted, retained, why, until when. Shield stores no end customer data, so erasure returns empty receipts.
+- API keys are stored hashed (SHA-256). Each API key is scoped by its unique `api_key_id` UUID.
 - Rate limit per API key, in memory, returning 429.
 - Use synthetic data only. No real people's details anywhere in the repo.
 - Secrets live in `.env` (git-ignored). Keep `.env.example` current. The frontend holds no built-in secrets: the user pastes an API key, kept in memory only.
 
 ## Audit and logs
 
-- **Audit trail:** append-only table: app, user, purpose, consent, provider, model, masked text, PII counts, sent/blocked/failed. Also record erasures, consent changes and admin access. Each row stores a hash of the previous row.
+- **Audit trail:** append-only table: API key, user, purpose, consent, masked text, PII counts, sent/blocked/failed. Also record erasures and consent changes. Each row stores a hash of the previous row.
 - **App logs:** JSON lines with request ID, errors and timings. No message text.
 
 ## API
 
 JSON, camelCase. Auth: `Authorization: Bearer <key>`.
 
-| Endpoint                                                           | Role  |
-| ------------------------------------------------------------------ | ----- |
-| `GET /health`                                                      | none  |
-| `POST /v1/chat/completions` (OpenAI format, no streaming)          | app   |
-| `POST /chat` `{userId, purpose, consentRef, message}` (Playground) | app   |
-| `POST /consents`, `GET /consents`, `POST /consents/{ref}/withdraw` | app   |
-| `GET /users`, `GET /users/{userId}/data`, `DELETE /users/{userId}` | admin |
-| `GET /audit`, `GET /audit/verify`, `GET /evals/latest`             | admin |
+| Endpoint                                                           | Access  |
+| ------------------------------------------------------------------ | ------- |
+| `GET /health`                                                      | none    |
+| `POST /users/signup` `{email}`                                     | none    |
+| `POST /users/signin` `{email}`                                     | none    |
+| `GET /users/me`                                                    | key     |
+| `POST /chat` `{userId, purpose, consentRef, message}`              | key     |
+| `GET /audit?userId=`                                               | key     |
 
-- `/v1/chat/completions` takes `X-User-Id`, `X-Purpose`, `X-Consent-Ref` headers and masks every message, including history.
-- `/chat` returns `{typed, sent, modelReply, shownReply, spans: [{type, start, end, rule}], maskingMs}`. Offsets are UTF-16 so the browser highlights correctly.
+- `/chat` takes `userId` (end customer), `purpose`, `consentRef`, `message` and returns `{reply, decision, tokensCount}`.
+- `/audit` takes `userId` (end customer) query param and returns masked audit entries scoped to the calling API key.
+- `/users/me` returns the calling user's `userId` and `email`.
+- All data endpoints are scoped to the authenticated API key's `api_key_id`. One key cannot read another key's users or audit entries.
 - Errors: `{error: {code, message}, sentToModel}`.
 
 ## Eval rules
@@ -88,7 +91,7 @@ JSON, camelCase. Auth: `Authorization: Bearer <key>`.
 
 - Never commit without asking. Use short, plain conventional commit messages (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
 - Ask before adding a dependency or changing an interface.
-- Out of scope for v1: user login and OAuth, Redis, Kubernetes, streaming, trained NER, names and addresses. List the last three as known limitations.
+- Out of scope for v1: user login and OAuth (beyond API keys), Redis, Kubernetes, streaming, trained NER, names and addresses. List the last three as known limitations.
 
 ## Commands
 
@@ -99,7 +102,7 @@ uv sync
 uv run alembic upgrade head
 uv run pytest
 uv run ruff check .
-uv run python -m dpdp_shield.evals.run --set dev
+uv run python -m dpdp_shield.cli create-key --user-id <user-uuid> support-app
 uv run uvicorn dpdp_shield.api.app:app --reload
 
 cd frontend
@@ -123,8 +126,10 @@ pnpm build
 
 - [ ] A test proves no labelled raw value from the dev set reaches the LLM, apart from listed known misses
 - [ ] Erasure test: user X is gone from every active store, retained records are listed, user Y is untouched
-- [ ] Auth test: one app can't read, restore or erase another app's users
-- [ ] Withdrawn consent blocks the call
+- [ ] Auth test: one API key can't read or audit another key's users
+- [ ] Revoked key fails closed immediately
+- [ ] Signup creates a user and returns an API key
+- [ ] Signin looks up user by email and returns a new API key
 - [ ] Held-out eval run once, report saved, misses documented
 - [ ] All four screens work
 - [ ] README has an architecture diagram, eval results, decisions, limits, speed, cost and three next improvements

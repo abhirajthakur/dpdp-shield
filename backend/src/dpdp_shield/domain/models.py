@@ -5,6 +5,7 @@ The domain layer imports no other project module and no FastAPI, Groq or databas
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 
 
@@ -43,10 +44,11 @@ class Token:
 class AuditEntry:
     """An immutable audit log entry.
 
-    Only masked text is recorded -- never raw PII. Every entry carries a
-    ``user_id`` so audit records can be scoped to a user.
+    Only masked text is recorded -- never raw PII. Every entry carries an
+    ``api_key_id`` and ``user_id`` so audit records can be scoped to an API key and user.
     """
 
+    api_key_id: uuid.UUID
     user_id: str
     purpose: str
     consent_ref: str
@@ -55,6 +57,14 @@ class AuditEntry:
     timestamp: str
     decision: str  # "allow" or "block"
     reason: str = ""  # explanation when decision is "block"
+
+
+@dataclass(frozen=True)
+class User:
+    """An internal platform user who owns API keys."""
+
+    id: uuid.UUID
+    email: str
 
 
 @dataclass(frozen=True)

@@ -4,23 +4,15 @@ from __future__ import annotations
 
 import uuid
 
-from dpdp_shield.domain.ports import ApiKeyStore, UserStore
-
-
-def _hash_password(password: str) -> str:
-    """Return the SHA-256 hex digest of a password."""
-    import hashlib
-
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+from dpdp_shield.domain.ports import UserStore
 
 
 def signup_user(
-    key_store: ApiKeyStore,
     user_store: UserStore,
     email: str,
     password: str,
 ) -> uuid.UUID:
-    """Create a new user and API key, returning ``user_id``."""
+    """Create a new user, returning ``user_id``."""
     clean_email = email.lower().strip()
     if not clean_email:
         raise ValueError("email is required")
@@ -42,7 +34,7 @@ def signin_user(
 ) -> uuid.UUID:
     """Look up user by email and verify password.
 
-    Returns ``user_id``.
+    Returns ``user_id``. A new session token is generated on success.
     """
     clean_email = email.lower().strip()
     if not clean_email:
@@ -52,3 +44,10 @@ def signin_user(
     if user_id is None:
         raise ValueError("user not found or wrong password")
     return user_id
+
+
+def _hash_password(password: str) -> str:
+    """Return the SHA-256 hex digest of a password."""
+    import hashlib
+
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()

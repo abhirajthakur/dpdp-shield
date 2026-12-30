@@ -14,38 +14,55 @@ App / frontend
 FastAPI route (deps -> registry)
     |
     v
-[1] check purpose + consent ----- missing -----> block (LLM not called)
+[1] authenticate API key
     |
     v
-[2] detect PII (Aadhaar, PAN, phone, UPI, email, bank, IFSC)
+[2] check purpose + consent ----- missing -----> block (LLM not called)
     |
     v
-[3] tokenize: real values -> Fernet-encrypted Postgres vault
-    |           only <AADHAAR_1>-style tokens leave
-    v
-[4] masked text -> LLM (Groq openai/gpt-oss-20b or FakeLLM)
+[3] detect PII (Aadhaar, PAN, phone, UPI, email, bank, IFSC)
     |
     v
-[5] restore tokens for the owning user
+[4] tokenize: real values -> in-memory token map (discarded after request)
     |
     v
-[6] audit log (Postgres, masked text only)
+[5] masked text -> LLM (Groq openai/gpt-oss-20b or FakeLLM)
+    |
+    v
+[6] restore tokens using in-memory map
+    |
+    v
+[7] audit log (Postgres, masked text only)
     |
     v
 reply returned to the app
 
 Separate path:
-DELETE /api/users/{userId}
-    -> erasure across registered stores -> receipt (deleted, retained)
+POST /api/users/signup {email}    -> create internal user + API key
+POST /api/users/signin {email}    -> look up user, generate new API key
+GET /api/users/me                  -> current user info (API key required)
 ```
 
-API surface:
+API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` require `Authorization: Bearer <key>`):
 
-- `POST /api/chat` — run the pipeline and return `{reply, decision, tokensCount}`
-- `GET /api/audit?userId=...` — masked audit entries for one user
-- `GET /api/users`, `GET /api/users/{userId}/data`, `DELETE /api/users/{userId}` — erasure flow
-- `GET /api/evals/latest` — saved dev evaluation results
-- `GET /health` — health check
+- `POST /api/users/signup` — public; create user with email, returns `{userId, email, apiKey}` (raw key shown once)
+- `POST /api/users/signin` — public; look up user by email, revoke old keys, returns `{userId, email, apiKey}` (raw key shown once)
+- `GET /api/users/me` — valid key; returns `{userId, email}`
+- `POST /api/chat` — valid key; run the pipeline and return `{reply, decision, tokensCount}`
+- `GET /api/audit?userId=...` — valid key; masked audit entries for one end customer in the key's scope
+- `GET /health` — public health check
+
+API keys are generated with `secrets.token_urlsafe(32)`, stored as SHA-256 hashes in Postgres, and scoped by a unique UUID `api_key_id`. The key `name` is a non-unique label; the UUID is the data boundary. Audit rows carry `api_key_id`, so one key cannot read or audit another key's users. Vault storage has been removed -- token mapping is in-memory per request.
+
+Manage keys with the CLI:
+
+```bash
+cd backend
+uv run python -m dpdp_shield.cli create-key --user-id <user-uuid> support-app
+# prints apiKeyId and raw apiKey once — copy it
+
+uv run python -m dpdp_shield.cli revoke-key <apiKeyId>
+```
 
 Storage/adapters: Postgres (Docker Compose + Alembic migrations) with Fernet for the encrypted vault and a Postgres audit log, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
 
@@ -87,8 +104,9 @@ Decisions:
 
 - Use rule-based detectors with checksums and Hinglish normalization (Devanagari digits, whitespace, lowercase) plus an original-position map instead of a trained NER model.
 - Fail closed: missing purpose/consent or detector/tokenizer errors block the request before the LLM is called.
-- Keep raw PII only in the encrypted vault; send tokens to the LLM and write only masked text to the audit log.
+- Keep raw PII only in per-request in-memory token maps; send tokens to the LLM and write only masked text to the audit log. No persistent vault -- end customers manage their own data.
 - Keep adapters behind domain ports, built only through `registry.py` and injected into routes with FastAPI `Depends`. Store adapters share a request-scoped SQLAlchemy session yielded from `core/database.py`.
+- API key authentication uses SHA-256 hashes with a unique index; revocation sets `revoked_at` and is immediate.
 
 Three things to improve next:
 
@@ -113,10 +131,9 @@ Groq list price checked on 27 Dec 2026: $0.17 per million input tokens and $0.36
 
 Hard limits:
 
-- Never send raw PII to the LLM, logs, errors or audit log; real values belong only in the encrypted vault.
+- Never send raw PII to the LLM, logs, errors or audit log; real values belong only in per-request in-memory maps.
 - Never call the LLM when purpose or consent reference is missing, or when detection/tokenization fails.
-- Never restore a token for a user who does not own it.
-- Never report erasure success when any store fails.
+- Never restore a token across requests (in-memory map is discarded).
 - Never use real people's data; this project is synthetic-data only.
 - Never open, print or tune against the held-out set.
 - Never claim legal compliance; this project is **DPDP-aligned** only.
@@ -135,7 +152,7 @@ uv sync
 uv run alembic upgrade head
 uv run pytest
 uv run ruff check .
-uv run python -m dpdp_shield.evals.run --set dev --baseline presidio
+uv run python -m dpdp_shield.cli create-key --user-id <user-uuid> support-app
 uv run uvicorn dpdp_shield.api.app:app --reload
 ```
 
@@ -159,10 +176,11 @@ backend/
   src/dpdp_shield/
     core/            config.py, database.py, normalizer.py
     domain/          models.py, ports/
-    services/        pipeline.py, tokenizer.py, erasure.py
-    adapters/        detectors/, llm/, stores/ (models/, vault.py, audit.py)
+    services/        pipeline.py, tokenizer.py, erasure.py, auth.py, user.py
+    adapters/        detectors/, llm/, stores/ (models/, vault.py, audit.py, api_keys.py, users.py)
     evals/           run.py, metrics.py, presidio.py
     api/             app.py, deps.py, schemas.py, routes/
+    cli.py           CLI for creating and revoking hashed API keys
     registry.py      builds adapters from settings and the DB session
   migrations/        Alembic migrations (alembic.ini at backend root)
   data/              dev/, heldout/

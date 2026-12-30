@@ -1,6 +1,6 @@
 """API key routes: create, list, revoke API keys.
 
-Authenticated by email+password via ``Authorization: Basic`` header.
+Authenticated by Bearer session token.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from dpdp_shield.api.deps import (
     get_api_key_store,
-    get_current_user_from_credentials,
+    get_current_user,
 )
 from dpdp_shield.api.schemas import (
     ApiKeyCreateRequest,
@@ -31,7 +31,7 @@ router = APIRouter(tags=["api-keys"])
 @router.post("/api-keys", response_model=ApiKeyCreateResponse, status_code=201)
 def create_key(
     request: ApiKeyCreateRequest,
-    _user: Annotated[User, Depends(get_current_user_from_credentials)],
+    _user: Annotated[User, Depends(get_current_user)],
     key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
 ) -> ApiKeyCreateResponse:
     """Create a new API key for the authenticated user.
@@ -55,7 +55,7 @@ def create_key(
 
 @router.get("/api-keys", response_model=ApiKeyListResponse)
 def list_keys(
-    _user: Annotated[User, Depends(get_current_user_from_credentials)],
+    _user: Annotated[User, Depends(get_current_user)],
     key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
 ) -> ApiKeyListResponse:
     """List all API keys for the authenticated user (metadata only, no raw keys)."""
@@ -66,7 +66,7 @@ def list_keys(
 @router.delete("/api-keys/{key_id}", status_code=204)
 def revoke_key(
     key_id: str,
-    _user: Annotated[User, Depends(get_current_user_from_credentials)],
+    _user: Annotated[User, Depends(get_current_user)],
     key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
 ) -> None:
     """Revoke an API key owned by the authenticated user."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
@@ -9,16 +10,20 @@ from typing import cast
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from dpdp_shield.adapters.stores.api_keys import PostgresApiKeyStore
 from dpdp_shield.adapters.stores.audit import PostgresAuditLog
-from dpdp_shield.adapters.stores.vault import PostgresVault
+from dpdp_shield.adapters.stores.models.users import User as UserRow
+from dpdp_shield.adapters.stores.users import PostgresUserStore
 from dpdp_shield.core.config import get_settings
-from dpdp_shield.registry import build_audit_log, build_vault
-
-VAULT_KEY = "BD-tc3WGbYjfCEoBUbU9IbYY9ghKG-VcyjOVk5119x8="
+from dpdp_shield.registry import (
+    build_api_key_store,
+    build_audit_log,
+    build_user_store,
+)
 
 
 @pytest.fixture(scope="session")
@@ -49,11 +54,17 @@ def database_url(db_session: Session, migrated_database_url: str) -> str:
 def db_session(test_engine: Engine) -> Iterator[Session]:
     """Yield a clean session and truncate tables around each test."""
     with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE audit_entries, vault_entries RESTART IDENTITY"))
+        conn.execute(
+            text(
+                "TRUNCATE TABLE api_keys, audit_log, users "
+                "RESTART IDENTITY CASCADE"
+            )
+        )
     session_factory = sessionmaker(
         bind=test_engine,
         autoflush=False,
         expire_on_commit=False,
+        class_=Session,
     )
     session = session_factory()
     try:
@@ -62,18 +73,76 @@ def db_session(test_engine: Engine) -> Iterator[Session]:
         session.close()
         with test_engine.begin() as conn:
             conn.execute(
-                text("TRUNCATE TABLE audit_entries, vault_entries RESTART IDENTITY")
+                text(
+                    "TRUNCATE TABLE api_keys, audit_log, users "
+                    "RESTART IDENTITY CASCADE"
+                )
             )
 
 
 @pytest.fixture
-def vault(db_session: Session) -> PostgresVault:
-    """Return a Postgres vault using the test session."""
-    settings = get_settings().model_copy(update={"vault_encryption_key": VAULT_KEY})
-    return cast(PostgresVault, build_vault(settings, db_session))
+def user_id(db_session: Session) -> str:
+    """Create a test user and return its UUID as a string."""
+    uid = uuid.uuid4()
+    db_session.add(
+        UserRow(
+            id=uid,
+            email=f"{uid}@example.com",
+            password_hash="fake-hash",
+        )
+    )
+    db_session.commit()
+    return str(uid)
 
 
 @pytest.fixture
-def audit_log(db_session: Session) -> PostgresAuditLog:
-    """Return a Postgres audit log using the test session."""
-    return cast(PostgresAuditLog, build_audit_log(get_settings(), db_session))
+def user_store(db_session: Session) -> PostgresUserStore:
+    """Return a Postgres user store using the test session."""
+    return cast(PostgresUserStore, build_user_store(get_settings(), db_session))
+
+
+@pytest.fixture
+def api_key_id(db_session: Session, user_id: str) -> str:
+    """Create a test API key and return its UUID as a string."""
+    settings = get_settings()
+    key_store = build_api_key_store(settings, db_session)
+    key_id, _raw_key = key_store.create_key(uuid.UUID(user_id), "test-key")
+    return str(key_id)
+
+
+@pytest.fixture
+def raw_api_key(db_session: Session, user_id: str) -> str:
+    """Create a test API key and return the raw key."""
+    settings = get_settings()
+    key_store = build_api_key_store(settings, db_session)
+    _key_id, raw_key = key_store.create_key(uuid.UUID(user_id), "test-key")
+    return raw_key
+
+
+@pytest.fixture
+def session_token(db_session: Session, user_id: str) -> str:
+    """Create a test session token for the user."""
+    uid = uuid.UUID(user_id)
+    token = f"test-session-{uid}"
+    row = db_session.scalar(select(UserRow).where(UserRow.id == uid))
+    if row:
+        row.session_token = token
+        db_session.commit()
+    return token
+
+
+@pytest.fixture
+def audit_log(db_session: Session, api_key_id: str) -> PostgresAuditLog:
+    """Return a Postgres audit log for the test API key using the test session."""
+    settings = get_settings()
+    return cast(
+        PostgresAuditLog, build_audit_log(settings, db_session, uuid.UUID(api_key_id))
+    )
+
+
+@pytest.fixture
+def api_key_store(db_session: Session) -> PostgresApiKeyStore:
+    """Return a Postgres API key store using the test session."""
+    return cast(
+        PostgresApiKeyStore, build_api_key_store(get_settings(), db_session)
+    )

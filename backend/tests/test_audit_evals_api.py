@@ -1,16 +1,17 @@
-"""Tests for the audit and evals API endpoints."""
+"""Tests for the audit API endpoints."""
 
-import json
-import os
-import tempfile
+from __future__ import annotations
 
-from dpdp_shield.api.schemas import EvalsResponse
+import uuid
+
+from dpdp_shield.api.schemas import AuditEntryResponse
 from dpdp_shield.domain.models import AuditEntry
 
 
-def test_audit_entries_for_user(audit_log):
+def test_audit_entries_for_user(audit_log, api_key_id):
     """Audit log entries contain masked text only -- no raw PII."""
     entry = AuditEntry(
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-a",
         purpose="kyc",
         consent_ref="consent-1",
@@ -37,10 +38,11 @@ def test_audit_entries_for_user(audit_log):
     assert "5678" not in entries[0].masked_text
 
 
-def test_audit_entries_user_isolation(audit_log):
+def test_audit_entries_user_isolation(audit_log, api_key_id):
     """User B cannot see User A's audit entries."""
     audit_log.append(
         AuditEntry(
+            api_key_id=uuid.UUID(api_key_id),
             user_id="user-a",
             purpose="kyc",
             consent_ref="c-1",
@@ -56,42 +58,17 @@ def test_audit_entries_user_isolation(audit_log):
     assert entries_b == []
 
 
-def test_evals_latest_report_exists():
-    """GET /evals/latest returns dev-set evaluation results."""
-    # Create a temporary report file
-    fd, path = tempfile.mkstemp(suffix=".json")
-    os.close(fd)
-    try:
-        report = {
-            "set": "dev",
-            "results": {
-                "aadhaar": {"tp": 30, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
-                "phone": {"tp": 27, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
-            },
-        }
-        with open(path, "w") as f:
-            json.dump(report, f)
-
-        # Read it back as the evals route would
-        with open(path, encoding="utf-8") as f:
-            loaded = json.load(f)
-
-        response = EvalsResponse(
-            set=loaded.get("set", "dev"),
-            results=loaded.get("results", {}),
-        )
-
-        assert response.set == "dev"
-        assert "aadhaar" in response.results
-        assert response.results["aadhaar"].precision == 1.0
-        assert response.results["aadhaar"].recall == 1.0
-        assert response.results["phone"].fn == 0
-    finally:
-        os.unlink(path)
-
-
-def test_evals_latest_no_report():
-    """When no report file exists, evals returns empty results."""
-    response = EvalsResponse(set="dev", results={})
-    assert response.set == "dev"
-    assert response.results == {}
+def test_audit_entry_response_schema():
+    """AuditEntryResponse serializes correctly."""
+    entry = AuditEntryResponse(
+        userId="user-a",
+        purpose="kyc",
+        consentRef="consent-1",
+        maskedText="<AADHAAR_1> verified",
+        tokensCount=1,
+        timestamp="2026-12-24T10:00:00+00:00",
+        decision="allow",
+        reason="",
+    )
+    assert entry.userId == "user-a"
+    assert entry.decision == "allow"

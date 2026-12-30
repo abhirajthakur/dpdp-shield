@@ -1,5 +1,9 @@
 """Tests for the POST /chat API endpoint."""
 
+from __future__ import annotations
+
+import uuid
+
 from dpdp_shield.adapters.detectors.aadhaar import AadhaarDetector
 from dpdp_shield.adapters.detectors.pan import PANDetector
 from dpdp_shield.adapters.detectors.phone import PhoneDetector
@@ -9,7 +13,7 @@ from dpdp_shield.domain.models import AuditEntry
 from dpdp_shield.services.pipeline import run_pipeline
 
 
-def test_chat_valid_request(vault, audit_log):
+def test_chat_valid_request(audit_log, api_key_id):
     """POST /chat with valid purpose and consent returns a restored reply."""
     llm = FakeLLM(response="I can help with that.")
     detectors = [AadhaarDetector(), PANDetector(), PhoneDetector()]
@@ -24,11 +28,11 @@ def test_chat_valid_request(vault, audit_log):
     # Use the pipeline directly to avoid FastAPI overhead.
     result = run_pipeline(
         text=request.message,
+        api_key_id=uuid.UUID(api_key_id),
         user_id=request.userId,
         purpose=request.purpose,
         consent_ref=request.consentRef,
         detectors=detectors,
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -49,23 +53,19 @@ def test_chat_valid_request(vault, audit_log):
     assert "1234 5678 9012" not in result.audit_entry.masked_text
     assert result.audit_entry.user_id == "user-a"
 
-    # Vault must have stored the real value.
-    assert vault.retrieve("user-a", "<AADHAAR_1>") == "1234 5678 9012"
 
-
-def test_chat_missing_purpose(vault, audit_log):
+def test_chat_missing_purpose(audit_log, api_key_id):
     """POST /chat with missing purpose returns 400 and blocks the LLM."""
-    # Use the pipeline directly — blocks before calling LLM.
     llm = FakeLLM(response="should not be called")
     detectors = [AadhaarDetector()]
 
     result = run_pipeline(
         text="bhai mera aadhar no 1234 5678 9012 hai",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-a",
         purpose="",
         consent_ref="consent-123",
         detectors=detectors,
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -79,27 +79,24 @@ def test_chat_missing_purpose(vault, audit_log):
     # LLM must NOT have been called.
     assert llm.calls == []
 
-    # Vault must NOT have stored anything.
-    assert vault.retrieve("user-a", "<AADHAAR_1>") is None
-
     # Audit entry must record the block.
     assert result.audit_entry.decision == "block"
     assert result.audit_entry.reason == "missing purpose"
     assert result.audit_entry.tokens_count == 0
 
 
-def test_chat_missing_consent(vault, audit_log):
+def test_chat_missing_consent(audit_log, api_key_id):
     """POST /chat with missing consent ref returns 400 and blocks the LLM."""
     llm = FakeLLM(response="should not be called")
     detectors = [AadhaarDetector()]
 
     result = run_pipeline(
         text="bhai mera aadhar no 1234 5678 9012 hai",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-a",
         purpose="account update",
         consent_ref="",
         detectors=detectors,
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -107,12 +104,11 @@ def test_chat_missing_consent(vault, audit_log):
     assert result.decision == "block"
     assert result.error == "missing consent reference"
     assert llm.calls == []
-    assert vault.retrieve("user-a", "<AADHAAR_1>") is None
     assert result.audit_entry.decision == "block"
     assert result.audit_entry.reason == "missing consent reference"
 
 
-def test_chat_cross_user_isolation(vault, audit_log):
+def test_chat_cross_user_isolation(audit_log, api_key_id):
     """Tokens stored by user-a cannot be restored by user-b."""
     llm = FakeLLM(response="Token <AADHAAR_1> looks valid.")
     [AadhaarDetector()]
@@ -120,11 +116,11 @@ def test_chat_cross_user_isolation(vault, audit_log):
     # user-a processes their Aadhaar.
     result_a = run_pipeline(
         text="aadhar 1234 5678 9012",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-a",
         purpose="kyc",
         consent_ref="consent-a",
         detectors=[AadhaarDetector()],
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -133,11 +129,11 @@ def test_chat_cross_user_isolation(vault, audit_log):
     # user-b tries to restore user-a's token.
     result_b = run_pipeline(
         text="check this token <AADHAAR_1>",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-b",
         purpose="kyc",
         consent_ref="consent-b",
         detectors=[AadhaarDetector()],
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -147,18 +143,18 @@ def test_chat_cross_user_isolation(vault, audit_log):
     assert "1234 5678 9012" not in result_b.restored_response
 
 
-def test_chat_no_pii_still_goes_to_llm(vault, audit_log):
+def test_chat_no_pii_still_goes_to_llm(audit_log, api_key_id):
     """Messages with no PII still reach the LLM and get a reply."""
     llm = FakeLLM(response="Hello!")
     detectors = [AadhaarDetector(), PANDetector(), PhoneDetector()]
 
     result = run_pipeline(
         text="hello bhai, kaise ho?",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-a",
         purpose="chat",
         consent_ref="consent-1",
         detectors=detectors,
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -169,18 +165,18 @@ def test_chat_no_pii_still_goes_to_llm(vault, audit_log):
     assert result.audit_entry.tokens_count == 0
 
 
-def test_audit_log_contains_masked_text_only(vault, audit_log):
+def test_audit_log_contains_masked_text_only(audit_log, api_key_id):
     """Audit log entry contains masked text — never raw PII."""
     llm = FakeLLM(response="Done.")
     detectors = [PhoneDetector()]
 
     run_pipeline(
         text="call me at 9876543210",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-x",
         purpose="support",
         consent_ref="consent-x",
         detectors=detectors,
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -196,7 +192,7 @@ def test_audit_log_contains_masked_text_only(vault, audit_log):
     assert entry.consent_ref == "consent-x"
 
 
-def test_pipeline_detector_error_fail_closed(vault, audit_log):
+def test_pipeline_detector_error_fail_closed(audit_log, api_key_id):
     """Pipeline blocks when a detector raises an exception."""
 
     class BadDetector:
@@ -208,11 +204,11 @@ def test_pipeline_detector_error_fail_closed(vault, audit_log):
     llm = FakeLLM(response="x")
     result = run_pipeline(
         text="hello",
+        api_key_id=uuid.UUID(api_key_id),
         user_id="user-a",
         purpose="chat",
         consent_ref="consent-1",
         detectors=[BadDetector()],
-        vault=vault,
         llm=llm,
         audit_log=audit_log,
     )
@@ -225,6 +221,7 @@ def test_pipeline_detector_error_fail_closed(vault, audit_log):
 def test_audit_entry_fields():
     """AuditEntry has all required fields including user_id."""
     entry = AuditEntry(
+        api_key_id=uuid.uuid4(),
         user_id="user-42",
         purpose="kyc",
         consent_ref="c-99",

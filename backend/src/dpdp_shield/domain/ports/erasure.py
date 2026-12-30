@@ -8,15 +8,11 @@ from dpdp_shield.domain.models import ErasureReceipt
 
 
 class ErasureStore(ABC):
-    """Interface for a user-data store that supports erasure.
-
-    Every store holds data scoped by ``user_id`` and can delete or retain
-    records for a given user.
-    """
+    """Interface for stores that support erasure."""
 
     @abstractmethod
     def list_users(self) -> list[str]:
-        """Return all user IDs that have data in this store."""
+        """Return user IDs that have data in this store."""
         raise NotImplementedError
 
     @abstractmethod
@@ -26,8 +22,5 @@ class ErasureStore(ABC):
 
     @abstractmethod
     def erase(self, user_id: str) -> ErasureReceipt:
-        """Erase ``user_id``'s data from this store.
-
-        Returns a receipt describing what was deleted and what was retained.
-        """
+        """Erase ``user_id``'s data from this store."""
         raise NotImplementedError

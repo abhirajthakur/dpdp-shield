@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 from dpdp_shield.adapters.stores.models.api_key import ApiKey
 from dpdp_shield.domain.ports import ApiKeyStore
 
+API_KEY_PREFIX = "dpk_"
+
 
 def hash_api_key(raw_key: str) -> str:
     """Return the SHA-256 hex digest stored for an API key."""
@@ -36,7 +38,7 @@ class PostgresApiKeyStore(ApiKeyStore):
         if not name or not name.strip():
             raise ValueError("name is required")
 
-        raw_key = secrets.token_urlsafe(32)
+        raw_key = f"{API_KEY_PREFIX}{secrets.token_urlsafe(32)}"
         api_key_id = uuid.uuid4()
         self._session.add(
             ApiKey(

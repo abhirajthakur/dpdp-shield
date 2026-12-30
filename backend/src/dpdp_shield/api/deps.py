@@ -2,8 +2,7 @@
 
 Routes depend on these providers; providers build adapters via the registry.
 The database session is yielded by core.database ``get_db`` and shared by
-all stores in one request. Every authenticated request is scoped to the
-API key's ``api_key_id``.
+all stores in one request.
 """
 
 from __future__ import annotations
@@ -60,54 +59,37 @@ def get_user_store(
     return build_user_store(settings, session)
 
 
-def get_current_user_from_credentials(
-    user_store: Annotated[UserStore, Depends(get_user_store)],
+def get_current_user(
     authorization: Annotated[str | None, Header()] = None,
+    key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)] = None,
+    user_store: Annotated[UserStore, Depends(get_user_store)] = None,
 ) -> User:
-    """Authenticate via ``Authorization: Basic <email:password>`` and return the user.
+    """Authenticate via ``Authorization: Bearer <session_token>`` and return the user.
 
-    Returns ``401`` for missing or invalid credentials.
+    Returns ``401`` for missing or invalid session token.
     """
     if not authorization:
         raise HTTPException(
             status_code=401,
             detail=_error_response("unauthorized", "Authentication is required"),
-            headers={"WWW-Authenticate": "Basic"},
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "basic" or not token:
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token:
         raise HTTPException(
             status_code=401,
             detail=_error_response("unauthorized", "Invalid Authorization header"),
-            headers={"WWW-Authenticate": "Basic"},
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    import base64
-
-    try:
-        decoded = base64.b64decode(token).decode("utf-8")
-        email, _, password = decoded.partition(":")
-    except (ValueError, UnicodeDecodeError):
-        raise HTTPException(
-            status_code=401,
-            detail=_error_response("unauthorized", "Invalid credentials format"),
-            headers={"WWW-Authenticate": "Basic"},
-        )
-
-    if not email or not password:
-        raise HTTPException(
-            status_code=401,
-            detail=_error_response("unauthorized", "Email and password are required"),
-            headers={"WWW-Authenticate": "Basic"},
-        )
-
-    user_id = user_store.verify_password(email, password)
+    user_id = user_store.get_user_by_session_token(token)
     if user_id is None:
         raise HTTPException(
             status_code=401,
-            detail=_error_response("unauthorized", "Invalid email or password"),
-            headers={"WWW-Authenticate": "Basic"},
+            detail=_error_response("unauthorized", "Invalid session token"),
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     user = user_store.get_user_by_id(user_id)
@@ -115,7 +97,7 @@ def get_current_user_from_credentials(
         raise HTTPException(
             status_code=401,
             detail=_error_response("unauthorized", "User not found"),
-            headers={"WWW-Authenticate": "Basic"},
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return user
 
@@ -152,29 +134,6 @@ def get_api_key_id(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return api_key_id
-
-
-def get_current_user(
-    key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
-    user_store: Annotated[UserStore, Depends(get_user_store)],
-    api_key_id: Annotated[uuid.UUID, Depends(get_api_key_id)],
-) -> User:
-    """Authenticate the API key and return the owning internal user."""
-    user_id = key_store.get_user_id(api_key_id)
-    if user_id is None:
-        raise HTTPException(
-            status_code=401,
-            detail=_error_response("unauthorized", "Invalid API key"),
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    user = user_store.get_user_by_id(user_id)
-    if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail=_error_response("unauthorized", "User not found"),
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return user
 
 
 def get_audit_log_store(
