@@ -1,4 +1,4 @@
-"""Database engine, session factory and session dependency.
+"""Database engine, session factory and session dependencies.
 
 One engine is shared by the app. Each request gets its own session from
 ``get_db`` and closes it when the request finishes.
@@ -20,7 +20,12 @@ class Base(DeclarativeBase):
 
 settings = get_settings()
 engine = create_engine(settings.database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    expire_on_commit=False,
+    class_=Session,
+)
 
 
 def get_db() -> Iterator[Session]:
@@ -28,5 +33,8 @@ def get_db() -> Iterator[Session]:
     session = SessionLocal()
     try:
         yield session
+    except Exception:
+        session.rollback()
+        raise
     finally:
         session.close()

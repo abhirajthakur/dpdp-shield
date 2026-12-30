@@ -5,7 +5,7 @@ Only this module creates concrete adapters. Detectors are registered here.
 
 from __future__ import annotations
 
-from typing import cast
+import uuid
 
 from sqlalchemy.orm import Session
 
@@ -18,10 +18,17 @@ from dpdp_shield.adapters.detectors.phone import PhoneDetector
 from dpdp_shield.adapters.detectors.upi import UPIDetector
 from dpdp_shield.adapters.llm.fake import FakeLLM
 from dpdp_shield.adapters.llm.groq import GroqLLM
+from dpdp_shield.adapters.stores.api_keys import PostgresApiKeyStore
 from dpdp_shield.adapters.stores.audit import PostgresAuditLog
-from dpdp_shield.adapters.stores.vault import PostgresVault
+from dpdp_shield.adapters.stores.users import PostgresUserStore
 from dpdp_shield.core.config import Settings
-from dpdp_shield.domain.ports import LLM, AuditLog, Detector, ErasureStore, Vault
+from dpdp_shield.domain.ports import (
+    LLM,
+    ApiKeyStore,
+    AuditLog,
+    Detector,
+    UserStore,
+)
 
 
 def build_detectors(settings: Settings) -> list[Detector]:
@@ -35,14 +42,6 @@ def build_detectors(settings: Settings) -> list[Detector]:
         BankDetector(),
         IFSCDetector(),
     ]
-
-
-def build_vault(settings: Settings, session: Session) -> Vault:
-    """Build the encrypted vault from settings and an injected DB session."""
-    return PostgresVault(
-        session=session,
-        encryption_key=settings.vault_encryption_key,
-    )
 
 
 def build_llm(settings: Settings) -> LLM:
@@ -66,13 +65,16 @@ def build_llm(settings: Settings) -> LLM:
     return FakeLLM()
 
 
-def build_audit_log(settings: Settings, session: Session) -> AuditLog:
-    """Build the audit log adapter from settings and an injected DB session."""
-    return PostgresAuditLog(session=session)
+def build_audit_log(settings: Settings, session: Session, api_key_id: uuid.UUID) -> AuditLog:
+    """Build the audit log for ``api_key_id`` with an injected DB session."""
+    return PostgresAuditLog(session=session, api_key_id=api_key_id)
 
 
-def build_erasure_stores(settings: Settings, session: Session) -> list[ErasureStore]:
-    """Build all stores that support erasure."""
-    return [
-        cast(ErasureStore, build_vault(settings, session)),
-    ]
+def build_api_key_store(settings: Settings, session: Session) -> ApiKeyStore:
+    """Build the API key store with an injected DB session."""
+    return PostgresApiKeyStore(session=session)
+
+
+def build_user_store(settings: Settings, session: Session) -> UserStore:
+    """Build the user store with an injected DB session."""
+    return PostgresUserStore(session=session)
