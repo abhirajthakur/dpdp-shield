@@ -34,9 +34,12 @@ class GroqLLM(LLM):
         self._timeout = timeout
 
     def generate(self, prompt: str, **kwargs) -> str:
+        return self.generate_chat([{"role": "user", "content": prompt}], **kwargs)
+
+    def generate_chat(self, messages: list[dict[str, str]], **kwargs) -> str:
         payload = {
             "model": self._model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": messages,
             "temperature": kwargs.get("temperature", 0.3),
             "max_tokens": kwargs.get("max_tokens", 512),
         }

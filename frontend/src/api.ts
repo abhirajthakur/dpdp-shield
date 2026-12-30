@@ -70,7 +70,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  chat: (b: { userId: string; message: string; purpose: string; consentRef: string }) =>
+  chat: (b: { endUserId: string; message: string; purpose: string; consentRef: string }) =>
     call<ChatResponse>("/api/chat", { method: "POST", body: JSON.stringify(b) }),
 
   users: () => call<string[]>("/api/users"),

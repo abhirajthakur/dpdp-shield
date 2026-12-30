@@ -1,24 +1,28 @@
 # DPDP Shield
 
-DPDP Shield is a proxy between Indian apps and LLMs that masks Aadhaar, PAN, phone, UPI ID, bank details and email in messy Hinglish messages before they reach the model, then restores them only for the owning user.
+DPDP Shield is a proxy between Indian apps and LLMs that masks Aadhaar, PAN, phone, UPI ID, bank details and email in messy Hinglish messages before they reach the model, then restores them in the reply using a per-request in-memory map.
+
+**End user vs user:** an "end user" is the person whose data is in the message (the company's customer). A "user" in the database is a platform developer/company that owns API keys. Every chat call names the end user; there is no anonymous or mask-only mode.
 
 DPDP-aligned portfolio project with a synthetic bank-support-bot demo. It is not legal advice and does not make an app compliant.
 
 ## Architecture
 
 ```text
-App / frontend
+App (OpenAI client) / demo frontend
     |
-    | POST /api/chat {userId, message, purpose, consentRef}
+    | POST /v1/chat/completions {model, messages}
+    |   headers: X-End-User-Id, X-Purpose, X-Consent-Ref
+    | or POST /api/chat {endUserId, message, purpose, consentRef}
     v
 FastAPI route (deps -> registry)
     |
     v
-[1] authenticate API key
+[1] authenticate API key (dpk_...)
     |
     v
-[2] check purpose + consent ----- missing -----> block (LLM not called)
-    |
+[2] check end user ID, purpose + consent ref
+    |     missing field, unknown purpose or PII in an ID -> block (LLM not called)
     v
 [3] detect PII (Aadhaar, PAN, phone, UPI, email, bank, IFSC)
     |
@@ -26,7 +30,7 @@ FastAPI route (deps -> registry)
 [4] tokenize: real values -> in-memory token map (discarded after request)
     |
     v
-[5] masked text -> LLM (Groq openai/gpt-oss-20b or FakeLLM)
+[5] masked text/conversation -> LLM (Groq openai/gpt-oss-20b or FakeLLM)
     |
     v
 [6] restore tokens using in-memory map
@@ -35,24 +39,41 @@ FastAPI route (deps -> registry)
 [7] audit log (Postgres, masked text only)
     |
     v
-reply returned to the app
+reply returned to the app (standard OpenAI response on /v1)
 
 Separate path:
-POST /api/users/signup {email}    -> create internal user + API key
-POST /api/users/signin {email}    -> look up user, generate new API key
-GET /api/users/me                  -> current user info (API key required)
+POST /api/users/signup {email, password} -> create internal user
+POST /api/users/signin {email, password} -> verify credentials and rotate session token
+GET /api/users/me                         -> current user info (session token required)
+/api/api-keys*                            -> manage dpk_ API keys (session token required)
 ```
 
-API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` require `Authorization: Bearer <key>`):
+API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` require `Authorization: Bearer <token>`):
 
-- `POST /api/users/signup` — public; create user with email, returns `{userId, email, apiKey}` (raw key shown once)
-- `POST /api/users/signin` — public; look up user by email, revoke old keys, returns `{userId, email, apiKey}` (raw key shown once)
-- `GET /api/users/me` — valid key; returns `{userId, email}`
-- `POST /api/chat` — valid key; run the pipeline and return `{reply, decision, tokensCount}`
-- `GET /api/audit?userId=...` — valid key; masked audit entries for one end customer in the key's scope
+- `POST /api/users/signup` — public; create user with email+password
+- `POST /api/users/signin` — public; verify email+password and rotate the session token
+- `GET /api/users/me` — session token; returns `{userId, email}`
+- `POST/GET/DELETE /api/api-keys*` — session token; create, list and revoke `dpk_` API keys (raw key shown once)
+- `POST /api/chat` — API key (`dpk_...`); demo route; body `{endUserId, purpose, consentRef, message}`, returns `{reply, decision, tokensCount}`
+- `POST /v1/chat/completions` — API key (`dpk_...`); OpenAI-compatible product route; headers `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref`; accepts full conversation history and returns a standard OpenAI response with values restored
+- `GET /api/audit?userId=...` — API key (`dpk_...`); masked audit entries for one end customer in the key's scope
 - `GET /health` — public health check
 
-API keys are generated with `secrets.token_urlsafe(32)`, stored as SHA-256 hashes in Postgres, and scoped by a unique UUID `api_key_id`. The key `name` is a non-unique label; the UUID is the data boundary. Audit rows carry `api_key_id`, so one key cannot read or audit another key's users. Vault storage has been removed -- token mapping is in-memory per request.
+### Purpose and consent references (claimed basis, not verified)
+
+`purpose` states what the data is being used for (e.g. `kyc_update`, `upi_issue`). DPDP ties the use of personal data to a stated purpose.
+
+`consentRef` points to the company's own proof that the person agreed — e.g. `cr_2041`, the ID of a consent record in the company's database. DPDP Shield never verifies it.
+
+An audit row reads: at 10:42, `u_8f3a`'s data (1 Aadhaar, 1 PAN, both masked) went to Groq for `kyc_update`, under consent `cr_2041`. If someone later asks why their data went to an AI company, the business can look up `cr_2041` and show when and how they agreed.
+
+What DPDP Shield can't do: it doesn't check that `cr_2041` exists, covers that purpose, or hasn't been withdrawn. A caller could send any made-up value. It only refuses calls that leave these out, or use a purpose that isn't on your allowed list — so the company remains responsible for consent being real.
+
+Allowed purposes come from `ALLOWED_PURPOSES` in settings (see `.env.example`). A missing field, unknown purpose, or PII in `endUserId`/`consentRef` (`X-End-User-Id`/`X-Consent-Ref`) returns 400 and the model is never called.
+
+**Interview answer:** "The shield records the claimed basis for each call; verifying consent belongs to the company's consent system."
+
+API keys start with `dpk_`, are generated with `secrets.token_urlsafe(32)`, stored as SHA-256 hashes in Postgres, and scoped by a unique UUID `api_key_id`. The key `name` is a non-unique label; the UUID is the data boundary. Audit rows carry `api_key_id`, so one key cannot read or audit another key's users. Vault storage has been removed -- token mapping is in-memory per request.
 
 Manage keys with the CLI:
 
@@ -64,7 +85,7 @@ uv run python -m dpdp_shield.cli create-key --user-id <user-uuid> support-app
 uv run python -m dpdp_shield.cli revoke-key <apiKeyId>
 ```
 
-Storage/adapters: Postgres (Docker Compose + Alembic migrations) with Fernet for the encrypted vault and a Postgres audit log, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
+Storage/adapters: Postgres (Docker Compose + Alembic migrations) for users, hashed API keys and the audit log, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
 
 ## Eval table (Before -> After)
 
@@ -103,8 +124,9 @@ All 184 labelled spans in the held-out set were detected with zero misses and no
 Decisions:
 
 - Use rule-based detectors with checksums and Hinglish normalization (Devanagari digits, whitespace, lowercase) plus an original-position map instead of a trained NER model.
-- Fail closed: missing purpose/consent or detector/tokenizer errors block the request before the LLM is called.
+- Fail closed: missing fields, unknown purpose, PII in an ID, or detector/tokenizer errors block the request before the LLM is called.
 - Keep raw PII only in per-request in-memory token maps; send tokens to the LLM and write only masked text to the audit log. No persistent vault -- end customers manage their own data.
+- Serve one shared pipeline behind two thin routes: `/v1/chat/completions` for real apps using the OpenAI client and `/api/chat` for the demo screen that needs decision and token details.
 - Keep adapters behind domain ports, built only through `registry.py` and injected into routes with FastAPI `Depends`. Store adapters share a request-scoped SQLAlchemy session yielded from `core/database.py`.
 - API key authentication uses SHA-256 hashes with a unique index; revocation sets `revoked_at` and is immediate.
 
@@ -132,7 +154,7 @@ Groq list price checked on 27 Dec 2026: $0.17 per million input tokens and $0.36
 Hard limits:
 
 - Never send raw PII to the LLM, logs, errors or audit log; real values belong only in per-request in-memory maps.
-- Never call the LLM when purpose or consent reference is missing, or when detection/tokenization fails.
+- Never call the LLM when the end user ID, purpose or consent reference is missing, the purpose is not allowed, an ID contains PII, or detection/tokenization fails.
 - Never restore a token across requests (in-memory map is discarded).
 - Never use real people's data; this project is synthetic-data only.
 - Never open, print or tune against the held-out set.
@@ -147,7 +169,7 @@ Backend (Python, uv):
 ```bash
 docker compose up -d db
 cd backend
-cp .env.example .env   # set VAULT_ENCRYPTION_KEY and LLM_PROVIDER (fake or groq)
+cp .env.example .env   # set LLM_PROVIDER (fake or groq) and ALLOWED_PURPOSES
 uv sync
 uv run alembic upgrade head
 uv run pytest
@@ -177,7 +199,7 @@ backend/
     core/            config.py, database.py, normalizer.py
     domain/          models.py, ports/
     services/        pipeline.py, tokenizer.py, erasure.py, auth.py, user.py
-    adapters/        detectors/, llm/, stores/ (models/, vault.py, audit.py, api_keys.py, users.py)
+    adapters/        detectors/, llm/, stores/ (models/, audit.py, api_keys.py, users.py)
     evals/           run.py, metrics.py, presidio.py
     api/             app.py, deps.py, schemas.py, routes/
     cli.py           CLI for creating and revoking hashed API keys

@@ -5,10 +5,16 @@ All configuration comes from here. No os.getenv elsewhere in the project.
 
 from functools import lru_cache
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
     app_name: str = "dpdp-shield"
     environment: str = "development"
     vault_encryption_key: str = ""
@@ -23,10 +29,16 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_base_url: str = "https://api.groq.com/openai/v1"
 
-    model_config = {
-        "env_file": ".env",
-        "env_file_encoding": "utf-8",
-    }
+    # Purposes accepted on chat calls.
+    allowed_purposes: list[str] = [
+        "chat",
+        "support",
+        "kyc",
+        "kyc_update",
+        "account_update",
+        "upi_issue",
+        "account_complaint",
+    ]
 
 
 @lru_cache

@@ -18,6 +18,19 @@ class LLM(ABC):
         """Generate a completion for ``prompt``."""
         raise NotImplementedError
 
+    def generate_chat(self, messages: list[dict[str, str]], **kwargs) -> str:
+        """Generate a completion for a OpenAI-style message list.
+
+        Adapters that support native chat completions override this. The
+        default flattens the conversation into one prompt and calls
+        ``generate``.
+        """
+        prompt = "\n\n".join(
+            f"{message.get('role', 'user')}: {message.get('content', '')}"
+            for message in messages
+        )
+        return self.generate(prompt, **kwargs)
+
     @abstractmethod
     def generate_structured(self, prompt: str, schema: dict, **kwargs) -> dict:
         """Generate a structured (JSON) completion for ``prompt``."""

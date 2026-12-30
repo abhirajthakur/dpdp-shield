@@ -1,11 +1,11 @@
-"""Chat routes: POST /chat endpoint."""
+"""Chat routes: POST /chat endpoint (demo screen)."""
 
 from __future__ import annotations
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from dpdp_shield.api.deps import (
     get_api_key_id,
@@ -13,7 +13,9 @@ from dpdp_shield.api.deps import (
     get_detector_list,
     get_llm_client,
 )
-from dpdp_shield.api.schemas import ChatRequest, ChatResponse, ErrorDetail, ErrorResponse
+from dpdp_shield.api.errors import blocked_request
+from dpdp_shield.api.schemas import ChatRequest, ChatResponse
+from dpdp_shield.core.config import Settings, get_settings
 from dpdp_shield.domain.ports import LLM, AuditLog, Detector
 from dpdp_shield.services.pipeline import run_pipeline
 
@@ -27,53 +29,28 @@ def chat(
     detectors: Annotated[list[Detector], Depends(get_detector_list)],
     llm: Annotated[LLM, Depends(get_llm_client)],
     audit_log: Annotated[AuditLog, Depends(get_audit_log_store)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> ChatResponse:
-    """POST /chat — process a user message and return an LLM reply.
+    """POST /chat — demo route returning reply, decision and token count.
 
-    Fail-closed: missing purpose or consent ref blocks the call.
-    Raw PII never reaches the LLM or the audit log.
-    Token mapping is in-memory and discarded after the request.
+    Fail-closed: missing fields, unknown purpose or PII in an ID blocks the
+    call. Raw PII never reaches the LLM or the audit log. Token mapping is
+    in-memory and discarded after the request.
     """
-    # Validate purpose and consent (fail closed).
-    if not request.purpose or not request.purpose.strip():
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                error=ErrorDetail(code="missing_purpose", message="purpose is required"),
-            ).model_dump(by_alias=True),
-        )
-
-    if not request.consentRef or not request.consentRef.strip():
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                error=ErrorDetail(code="missing_consent", message="consent reference is required"),
-            ).model_dump(by_alias=True),
-        )
-
-    # Run the full pipeline (stateless, no vault).
     result = run_pipeline(
         text=request.message,
-        api_key_id=api_key_id,
-        user_id=request.userId,
+        user_id=request.end_user_id,
         purpose=request.purpose,
-        consent_ref=request.consentRef,
+        consent_ref=request.consent_ref,
+        api_key_id=api_key_id,
         detectors=detectors,
         llm=llm,
         audit_log=audit_log,
+        allowed_purposes=settings.allowed_purposes,
     )
 
-    # Fail-closed: if the pipeline blocked, return an error.
     if result.decision == "block":
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                error=ErrorDetail(
-                    code=result.error or "pipeline_blocked",
-                    message=result.error or "pipeline blocked",
-                ),
-            ).model_dump(by_alias=True),
-        )
+        raise blocked_request(result.error, result.error_code)
 
     return ChatResponse(
         reply=result.restored_response or result.masked_text,

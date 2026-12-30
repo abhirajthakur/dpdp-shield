@@ -19,7 +19,7 @@ def test_chat_valid_request(audit_log, api_key_id):
     detectors = [AadhaarDetector(), PANDetector(), PhoneDetector()]
 
     request = ChatRequest(
-        userId="user-a",
+        endUserId="user-a",
         message="bhai mera aadhar no 1234 5678 9012 hai",
         purpose="account update",
         consentRef="consent-123",
@@ -29,9 +29,9 @@ def test_chat_valid_request(audit_log, api_key_id):
     result = run_pipeline(
         text=request.message,
         api_key_id=uuid.UUID(api_key_id),
-        user_id=request.userId,
+        user_id=request.end_user_id,
         purpose=request.purpose,
-        consent_ref=request.consentRef,
+        consent_ref=request.consent_ref,
         detectors=detectors,
         llm=llm,
         audit_log=audit_log,

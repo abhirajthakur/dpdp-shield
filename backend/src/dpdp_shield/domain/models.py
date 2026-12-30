@@ -68,6 +68,14 @@ class User:
 
 
 @dataclass(frozen=True)
+class ChatMessage:
+    """One message in an OpenAI-style chat conversation."""
+
+    role: str
+    content: str
+
+
+@dataclass(frozen=True)
 class RetainedRecord:
     """A record that must be retained after erasure.
 

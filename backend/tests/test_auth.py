@@ -176,9 +176,9 @@ def test_chat_route_requires_api_key(client: TestClient) -> None:
     unauthenticated = client.post(
         "/api/chat",
         json={
-            "userId": "user-a",
+            "endUserId": "user-a",
             "message": "bhai mera aadhar no 1234 5678 9012 hai",
-            "purpose": "account update",
+            "purpose": "support",
             "consentRef": "consent-123",
         },
     )

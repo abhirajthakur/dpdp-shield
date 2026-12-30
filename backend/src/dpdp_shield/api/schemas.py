@@ -120,10 +120,10 @@ class RevokeApiKeyRequest(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    userId: str = Field(alias="userId")
-    message: str = Field(alias="message")
-    purpose: str = Field(alias="purpose")
-    consentRef: str = Field(alias="consentRef")
+    end_user_id: str | None = Field(default=None, alias="endUserId")
+    message: str | None = Field(default=None, alias="message")
+    purpose: str | None = Field(default=None, alias="purpose")
+    consent_ref: str | None = Field(default=None, alias="consentRef")
 
     model_config = {
         "alias_generator": camel_case_alias,
@@ -140,6 +140,37 @@ class ChatResponse(BaseModel):
         "alias_generator": camel_case_alias,
         "populate_by_name": True,
     }
+
+
+class ChatCompletionMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatCompletionRequest(BaseModel):
+    model: str
+    messages: list[ChatCompletionMessage]
+
+
+class ChatCompletionChoice(BaseModel):
+    index: int = 0
+    message: ChatCompletionMessage
+    finish_reason: str = "stop"
+
+
+class ChatCompletionUsage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
+
+class ChatCompletionResponse(BaseModel):
+    id: str
+    object: str = "chat.completion"
+    created: int
+    model: str
+    choices: list[ChatCompletionChoice]
+    usage: ChatCompletionUsage
 
 
 class HealthResponse(BaseModel):

@@ -31,6 +31,50 @@ def _non_overlapping(spans: Sequence[Span]) -> list[Span]:
     return selected
 
 
+def _detect_spans(text: str, detectors: Sequence[Detector]) -> list[Span]:
+    all_spans: list[Span] = []
+    for det in detectors:
+        all_spans.extend(det.detect(text))
+    return _non_overlapping(all_spans)
+
+
+def tokenize_many(
+    texts: Sequence[str],
+    detectors: Sequence[Detector],
+) -> tuple[list[str], list[Token], dict[str, str]]:
+    """Replace PII spans in each text with tokens using one shared token map.
+
+    Returns ``(masked_texts, tokens, token_to_value)``. Token numbering is
+    shared across all texts so the same token never maps to two values within
+    one request. Real values live only in the in-memory map and are discarded
+    after the request.
+    """
+    masked_texts: list[str] = []
+    tokens: list[Token] = []
+    token_to_value: dict[str, str] = {}
+    kind_counters: dict[str, int] = {}
+
+    for text in texts:
+        spans = _detect_spans(text, detectors)
+        masked_parts: list[str] = []
+        last_pos = 0
+        for span in spans:
+            kind_counters[span.kind] = kind_counters.get(span.kind, 0) + 1
+            number = kind_counters[span.kind]
+            token_str = f"<{span.kind.upper()}_{number}>"
+            tokens.append(Token(kind=span.kind, number=number))
+            token_to_value[token_str] = span.value
+
+            masked_parts.append(text[last_pos : span.start])
+            masked_parts.append(token_str)
+            last_pos = span.end
+
+        masked_parts.append(text[last_pos:])
+        masked_texts.append("".join(masked_parts))
+
+    return masked_texts, tokens, token_to_value
+
+
 def tokenize(
     text: str,
     detectors: Sequence[Detector],
@@ -45,34 +89,8 @@ def tokenize(
     Real values live only in the in-memory map and are discarded after the
     request.
     """
-    all_spans: list[Span] = []
-    for det in detectors:
-        all_spans.extend(det.detect(text))
-
-    spans = _non_overlapping(all_spans)
-
-    masked_parts: list[str] = []
-    tokens: list[Token] = []
-    token_to_value: dict[str, str] = {}
-    last_pos = 0
-
-    # Per-kind counters for token numbering within this request.
-    kind_counters: dict[str, int] = {}
-
-    for span in spans:
-        kind_counters[span.kind] = kind_counters.get(span.kind, 0) + 1
-        number = kind_counters[span.kind]
-        token_str = f"<{span.kind.upper()}_{number}>"
-        token = Token(kind=span.kind, number=number)
-        tokens.append(token)
-        token_to_value[token_str] = span.value
-
-        masked_parts.append(text[last_pos : span.start])
-        masked_parts.append(token_str)
-        last_pos = span.end
-
-    masked_parts.append(text[last_pos:])
-    return "".join(masked_parts), tokens, token_to_value
+    masked_texts, tokens, token_to_value = tokenize_many([text], detectors)
+    return masked_texts[0], tokens, token_to_value
 
 
 def restore(text: str, token_to_value: dict[str, str]) -> str:

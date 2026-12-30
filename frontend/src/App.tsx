@@ -62,7 +62,7 @@ function Playground() {
 
     try {
       const response = await api.chat({
-        userId,
+        endUserId: userId,
         purpose,
         consentRef: "consent_demo_001",
         message,

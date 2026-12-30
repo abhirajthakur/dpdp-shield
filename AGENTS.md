@@ -6,16 +6,18 @@ The Digital Personal Data Protection Act, 2023 is India's law on handling digita
 
 ## What is this project?
 
-Users of Indian apps type personal details into chats, often in messy Hinglish ("bhai mera aadhar no ... hai, update kar do"). If the app sends that to an AI model as it is, the data leaves the app unprotected.
+A company collects personal data and sends it to an AI API. It stays responsible for that data under DPDP. DPDP Shield is the layer the company puts in between.
 
-DPDP Shield is a proxy between any app and the model. It:
+The company's users often type personal details in messy Hinglish ("bhai mera aadhar no ... hai, update kar do"). The shield:
 
-- masks Aadhaar, PAN, phone, UPI ID, bank details and email before the model sees them
-- logs what went where, why, and on what consent
-- erases a user's data with one call, listing anything that must be retained
+- masks Aadhaar, PAN, phone, UPI ID, bank details and email before the model sees them, and restores them in the reply
+- logs what went where, why, and on what consent reference
+- erases an end user with one call, listing anything that must be retained
 - measures its own recall and precision on synthetic Hinglish messages
 
-It is a portfolio project using synthetic data only. The demo scenario is bank customer support; this is only a short system prompt and sample messages, not a separate bot. It helps with a few DPDP duties. The project is **DPDP-aligned**. Never write "DPDP compliant" in code, UI or docs. This summary is not legal advice.
+**"End user" means the person whose data is in the message**, such as the company's customer. They may never see the shield. A "user" in the database is a developer or company that owns API keys. Because the product logs and erases per person, every chat call names the end user; there is no anonymous or mask-only mode.
+
+It is a portfolio project using synthetic data only, with bank customer support as the demo scenario. It helps with a few DPDP duties. The project is **DPDP-aligned**. Never write "DPDP compliant" in code, UI or docs. This summary is not legal advice.
 
 ## Stack
 
@@ -29,7 +31,8 @@ It is a portfolio project using synthetic data only. The demo scenario is bank c
 
 ## Pipeline
 
-`authenticate -> check purpose and consent -> detect -> tokenize -> LLM -> restore -> audit`
+`authenticate key -> check end user ID, purpose and consent reference -> detect -> tokenize -> LLM -> restore -> audit`
+
 
 ## Architecture rules
 
@@ -62,16 +65,19 @@ It is a portfolio project using synthetic data only. The demo scenario is bank c
 
 JSON, camelCase. Auth: `Authorization: Bearer <key>`.
 
-| Endpoint                                                           | Access  |
-| ------------------------------------------------------------------ | ------- |
-| `GET /health`                                                      | none    |
-| `POST /users/signup` `{email}`                                     | none    |
-| `POST /users/signin` `{email}`                                     | none    |
-| `GET /users/me`                                                    | key     |
-| `POST /chat` `{userId, purpose, consentRef, message}`              | key     |
-| `GET /audit?userId=`                                               | key     |
+| Endpoint                                                                                    | Access |
+| ------------------------------------------------------------------------------------------- | ------ |
+| `GET /health`                                                                               | none   |
+| `POST /users/signup` `{email, password}`                                                    | none   |
+| `POST /users/signin` `{email, password}`                                                    | none   |
+| `GET /users/me`                                                                             | key    |
+| `POST /chat` `{endUserId, purpose, consentRef, message}`                                    | key    |
+| `POST /v1/chat/completions` `{model, messages}` + `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref` headers | key |
+| `GET /audit?userId=`                                                                        | key    |
 
-- `/chat` takes `userId` (end customer), `purpose`, `consentRef`, `message` and returns `{reply, decision, tokensCount}`.
+- `/chat` is the demo route: it takes `endUserId` (end customer), `purpose`, `consentRef`, `message` and returns `{reply, decision, tokensCount}`.
+- `/v1/chat/completions` is the product route: OpenAI-compatible, accepts the full conversation, and returns a standard OpenAI response with real values restored.
+- Allowed purposes come from settings (`ALLOWED_PURPOSES`). A missing field, unknown purpose or PII in `endUserId` / `consentRef` returns 400. Consent is only stored as a reference; it is never verified.
 - `/audit` takes `userId` (end customer) query param and returns masked audit entries scoped to the calling API key.
 - `/users/me` returns the calling user's `userId` and `email`.
 - All data endpoints are scoped to the authenticated API key's `api_key_id`. One key cannot read another key's users or audit entries.
