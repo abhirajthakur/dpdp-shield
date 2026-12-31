@@ -4,7 +4,7 @@ from dpdp_shield.adapters.detectors.aadhaar import AadhaarDetector
 from dpdp_shield.adapters.detectors.pan import PANDetector
 from dpdp_shield.adapters.detectors.phone import PhoneDetector
 from dpdp_shield.domain.models import Token
-from dpdp_shield.services.tokenizer import restore, tokenize
+from dpdp_shield.services.tokenizer import restore, tokenize, tokenize_with_spans
 
 
 def test_tokenize_round_trip():
@@ -74,3 +74,26 @@ def test_token_kind_uppercase():
     assert tokens[0].kind == "pan"
     assert str(tokens[0]) == "<PAN_1>"
     assert masked == "pan <PAN_1>"
+
+
+def test_literal_token_cannot_collide_with_generated_token():
+    text = "pan ABCDE1234F and literal <PAN_1>"
+    masked, tokens, token_to_value = tokenize(text, [PANDetector()])
+
+    assert masked == "pan <PAN_2> and literal <PAN_1>"
+    assert tokens[0] == Token(kind="pan", number=2)
+    assert token_to_value == {"<PAN_2>": "ABCDE1234F"}
+    assert restore(masked, token_to_value) == text
+
+
+def test_tokenize_with_spans_reports_original_offsets_without_values():
+    text = "hello pan ABCDE1234F!"
+    masked, tokens, _token_to_value, spans = tokenize_with_spans(text, [PANDetector()])
+
+    assert masked == "hello pan <PAN_1>!"
+    assert len(spans) == len(tokens) == 1
+    span = spans[0]
+    assert span.kind == "pan"
+    assert span.token == "<PAN_1>"
+    assert text[span.start : span.end] == "ABCDE1234F"
+    assert "ABCDE1234F" not in repr(span)

@@ -5,6 +5,7 @@ import {
   type ChatResponse,
   type EvalsResponse,
   type ErasureReceipt,
+  type MaskedSpan,
 } from "./api";
 import "./index.css";
 
@@ -46,12 +47,43 @@ const SAMPLES = [
   "account ka balance kab update hoga?",
 ];
 
+function MaskedMessage({ text, spans }: { text: string; spans: MaskedSpan[] }) {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+
+  spans.forEach((span, index) => {
+    if (span.start < cursor || span.end < span.start || span.end > text.length) {
+      return;
+    }
+    if (span.start > cursor) {
+      parts.push(text.slice(cursor, span.start));
+    }
+    parts.push(
+      <mark
+        key={`${span.start}-${index}`}
+        className="pii"
+        title={`${span.kind} → ${span.token}`}
+      >
+        {text.slice(span.start, span.end)}
+      </mark>,
+    );
+    cursor = span.end;
+  });
+
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor));
+  }
+
+  return <p className="said">{parts.length ? parts : text}</p>;
+}
+
 function Playground() {
   const [message, setMessage] = useState(SAMPLES[0]);
   const [purpose, setPurpose] = useState("kyc_update");
   const [userId, setUser] = useState("user_001");
 
   const [result, setResult] = useState<ChatResponse>();
+  const [sentMessage, setSentMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -59,6 +91,7 @@ function Playground() {
     setBusy(true);
     setError("");
     setResult(undefined);
+    setSentMessage(message);
 
     try {
       const response = await api.chat({
@@ -126,6 +159,10 @@ function Playground() {
 
       {result && (
         <>
+          <Panel title={`Masked before model — ${result.maskingMs.toFixed(2)} ms`}>
+            <MaskedMessage text={sentMessage} spans={result.spans} />
+          </Panel>
+
           <div className="grid md:grid-cols-2 rounded-lg overflow-hidden shadow-xl">
             <section className="zone inside">
               <h2 className="font-bold text-(--blue)">API response</h2>
@@ -138,10 +175,12 @@ function Playground() {
             </section>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-4 gap-4">
             <Panel title="Decision">{result.decision}</Panel>
 
             <Panel title="Tokens consumed">{result.tokensCount}</Panel>
+
+            <Panel title="Masking time">{result.maskingMs.toFixed(2)} ms</Panel>
 
             <Panel title="Model reply">{result.reply}</Panel>
           </div>

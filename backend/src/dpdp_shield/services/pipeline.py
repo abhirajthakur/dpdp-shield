@@ -18,9 +18,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from dpdp_shield.domain.models import AuditEntry, ChatMessage, PiiCount
+from dpdp_shield.domain.models import AuditEntry, ChatMessage, MaskedSpan, PiiCount
 from dpdp_shield.domain.ports import LLM, AuditLog, Detector
-from dpdp_shield.services.tokenizer import restore, tokenize, tokenize_many
+from dpdp_shield.services.tokenizer import restore, tokenize_many, tokenize_with_spans
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,7 @@ class PipelineResult:
     error: str | None  # safe error message, never exception text
     error_code: str
     timings: PipelineTimings
+    mask_spans: tuple[MaskedSpan, ...] = ()
 
     @property
     def decision(self) -> str:
@@ -69,6 +70,7 @@ def run_pipeline(
     *,
     text: str | None = None,
     messages: list[ChatMessage] | None = None,
+    system_prompt: str | None = None,
     user_id: str | None = None,
     purpose: str | None = None,
     consent_ref: str | None = None,
@@ -104,6 +106,7 @@ def run_pipeline(
         mask_ms: float = 0.0,
         llm_ms: float = 0.0,
         restore_ms: float = 0.0,
+        mask_spans: tuple[MaskedSpan, ...] = (),
     ) -> PipelineResult:
         timings = PipelineTimings(
             mask_ms=round(mask_ms, 3),
@@ -134,6 +137,7 @@ def run_pipeline(
             error=error,
             error_code=error_code,
             timings=timings,
+            mask_spans=mask_spans,
         )
 
     clean_user_id = (user_id or "").strip()
@@ -201,6 +205,7 @@ def run_pipeline(
         )
 
     # --- Detect and tokenize PII spans (map lives in memory only) ---
+    mask_spans: tuple[MaskedSpan, ...] = ()
     try:
         if messages is not None:
             masked_contents, tokens, token_to_value = tokenize_many(
@@ -214,7 +219,10 @@ def run_pipeline(
             masked_text = "\n".join(masked_contents)
         else:
             masked_messages = []
-            masked_text, tokens, token_to_value = tokenize(text or "", detectors)
+            masked_text, tokens, token_to_value, spans = tokenize_with_spans(
+                text or "", detectors
+            )
+            mask_spans = tuple(spans)
     except Exception:  # noqa: BLE001 - fail closed on detector/tokenizer error
         return finish(
             status="failed",
@@ -233,6 +241,13 @@ def run_pipeline(
     try:
         if messages is not None:
             llm_response = llm.generate_chat(masked_messages)
+        elif system_prompt is not None:
+            llm_response = llm.generate_chat(
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": masked_text},
+                ]
+            )
         else:
             llm_response = llm.generate(masked_text)
     except Exception:  # noqa: BLE001 - fail closed on provider error
@@ -247,6 +262,7 @@ def run_pipeline(
             masked_text=masked_text,
             mask_ms=mask_ms,
             llm_ms=(time.perf_counter() - llm_started) * 1000,
+            mask_spans=mask_spans,
         )
     llm_ms = (time.perf_counter() - llm_started) * 1000
 
@@ -268,6 +284,7 @@ def run_pipeline(
             mask_ms=mask_ms,
             llm_ms=llm_ms,
             restore_ms=(time.perf_counter() - restore_started) * 1000,
+            mask_spans=mask_spans,
         )
     restore_ms = (time.perf_counter() - restore_started) * 1000
 
@@ -283,4 +300,5 @@ def run_pipeline(
         mask_ms=mask_ms,
         llm_ms=llm_ms,
         restore_ms=restore_ms,
+        mask_spans=mask_spans,
     )

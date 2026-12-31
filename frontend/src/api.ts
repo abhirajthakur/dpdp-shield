@@ -1,7 +1,16 @@
+export type MaskedSpan = {
+  start: number;
+  end: number;
+  kind: string;
+  token: string;
+};
+
 export type ChatResponse = {
   reply: string;
   decision: string;
   tokensCount: number;
+  maskingMs: number;
+  spans: MaskedSpan[];
 };
 
 export type AuditEntry = {

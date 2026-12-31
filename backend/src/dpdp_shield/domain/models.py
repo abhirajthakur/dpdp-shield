@@ -25,6 +25,20 @@ class Span:
 
 
 @dataclass(frozen=True)
+class MaskedSpan:
+    """Safe metadata about one masked span, without the real value.
+
+    ``start`` and ``end`` are original-text character offsets (end exclusive)
+    in Python code points. ``token`` is the placeholder that replaced the span.
+    """
+
+    start: int
+    end: int
+    kind: str
+    token: str
+
+
+@dataclass(frozen=True)
 class Token:
     """A token placeholder that replaces a PII value in text.
 

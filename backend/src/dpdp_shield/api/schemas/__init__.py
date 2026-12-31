@@ -31,6 +31,7 @@ from dpdp_shield.api.schemas.chat import (
     ChatCompletionUsage,
     ChatRequest,
     ChatResponse,
+    MaskedSpanResponse,
 )
 
 
@@ -58,6 +59,7 @@ __all__ = [
     "ChatResponse",
     "ErrorDetail",
     "ErrorResponse",
+    "MaskedSpanResponse",
     "RevokeApiKeyRequest",
     "SigninRequest",
     "SigninResponse",

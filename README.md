@@ -54,10 +54,12 @@ API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` 
 - `POST /api/users/signin` — public; verify email+password and rotate the session token
 - `GET /api/users/me` — session token; returns `{userId, email}`
 - `POST/GET/DELETE /api/api-keys*` — session token; create, list and revoke `dpk_` API keys (raw key shown once)
-- `POST /api/chat` — API key (`dpk_...`); demo route; body `{endUserId, purpose, consentRef, message}`, returns `{reply, decision, tokensCount}`
-- `POST /v1/chat/completions` — API key (`dpk_...`); OpenAI-compatible product route; headers `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref`; accepts full conversation history and returns a standard OpenAI response with values restored
+- `POST /api/chat` — API key (`dpk_...`); demo route; body `{endUserId, purpose, consentRef, message}`; adds the bank-support system prompt and returns `{reply, decision, tokensCount, maskingMs, spans}` where each span has `{start, end, kind, token}` using UTF-16 code-unit offsets into the original message
+- `POST /v1/chat/completions` — API key (`dpk_...`); OpenAI-compatible product route; headers `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref`; masks every system, history and user message, returns a standard OpenAI response with values restored, and rejects streaming or unsupported message content/fields with 422 instead of passing them through
 - `GET /api/audit?endUserId=...` — API key (`dpk_...`); newest-first audit metadata for the key's scope; optional `endUserId` filter; `endUserId` can be omitted to list all rows for the key
 - `GET /health` — public health check
+
+Literal token-shaped text typed by a caller (for example `<PAN_1>`) is reserved, so generated tokens skip those numbers and restoration never turns the caller's literal text into a real value. Only `/api/chat` adds the bank-support system prompt; `/v1/chat/completions` preserves the caller's messages as-is (masked).
 
 Every authenticated chat call writes exactly one audit row with `ownerUserId`, `apiKeyId`, `endUserId`, `purpose`, `consentRef`, `provider`, `model`, `piiCounts`, `status` (`sent`, `blocked` or `failed`), `reasonCode` and `timestamp`. Rows are append-only (a Postgres trigger rejects updates and deletes) and never store message text or raw PII. Blocked validation requests keep only the owner, key, target provider/model, status, safe reason code and time; rejected values are not stored. Operational failures return 5xx (`502` for model errors), validation blocks return 400, and malformed bodies return a sanitized 422. App logs are JSON lines on stdout with a per-request `X-Request-ID`, timings and safe event fields; no message text, bodies, query strings or exception messages are logged.
 
@@ -163,7 +165,7 @@ Hard limits:
 - Never open, print or tune against the held-out set.
 - Never claim legal compliance; this project is **DPDP-aligned** only.
 
-Out of scope for v1: names and addresses, trained NER, login, Redis, Kubernetes, streaming.
+Out of scope for v1: names and addresses, trained NER, login, Redis, Kubernetes, streaming (stream requests are rejected, not downgraded), multimodal message content.
 
 ## Run locally
 
