@@ -22,6 +22,11 @@ class UserStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def get_user_by_session_token(self, session_token: str) -> uuid.UUID | None:
+        """Return the ``user_id`` that owns ``session_token``, or ``None``."""
+        raise NotImplementedError
+
+    @abstractmethod
     def create_user(self, email: str, password_hash: str) -> User:
         """Create a new user with ``email`` and ``password_hash``."""
         raise NotImplementedError
