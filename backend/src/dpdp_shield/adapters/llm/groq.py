@@ -33,6 +33,14 @@ class GroqLLM(LLM):
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
 
+    @property
+    def provider(self) -> str:
+        return "groq"
+
+    @property
+    def model(self) -> str:
+        return self._model
+
     def generate(self, prompt: str, **kwargs) -> str:
         return self.generate_chat([{"role": "user", "content": prompt}], **kwargs)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from dpdp_shield.api.app import create_app
 from dpdp_shield.core import database
 from dpdp_shield.core.database import get_db
-from dpdp_shield.domain.models import AuditEntry
+from dpdp_shield.domain.models import AuditEntry, PiiCount
 
 
 def test_get_db_yields_session_and_closes_it(test_engine, monkeypatch):
@@ -58,12 +59,12 @@ def test_get_db_rolls_back_on_error(db_session, test_engine, monkeypatch, api_ke
     session.execute(
         text(
             "INSERT INTO audit_log "
-            "(api_key_id, user_id, purpose, consent_ref, masked_text, tokens_count, "
-            "timestamp, decision) "
-            "VALUES (:api_key_id, 'user-a', 'kyc', 'c-1', 'masked', 0, "
-            "'2026-12-24T10:00:00+00:00', 'allow')"
+            "(owner_user_id, api_key_id, end_user_id, purpose, consent_ref, provider, "
+            "model, pii_counts, status, reason_code, timestamp) "
+            "VALUES (:owner_user_id, :api_key_id, 'user-a', 'kyc', 'c-1', 'fake', "
+            "'fake', '{}'::jsonb, 'sent', '', '2026-12-24T10:00:00+00:00')"
         ),
-        {"api_key_id": str(api_key_id)},
+        {"owner_user_id": user_id, "api_key_id": str(api_key_id)},
     )
 
     with pytest.raises(RuntimeError, match="boom"):
@@ -85,18 +86,20 @@ def test_audit_route_uses_injected_db_session(
     uid = uuid.UUID(user_id)
     api_key_id, raw_key = api_key_store.create_key(uid, "test-app")
 
-    audit_log = PostgresAuditLog(db_session, api_key_id)
+    audit_log = PostgresAuditLog(db_session, api_key_id, uid)
     audit_log.append(
         AuditEntry(
+            owner_user_id=uid,
             api_key_id=api_key_id,
-            user_id="user-a",
+            end_user_id="user-a",
             purpose="kyc",
             consent_ref="consent-1",
-            masked_text="<AADHAAR_1> verified",
-            tokens_count=1,
-            timestamp="2026-12-24T10:00:00+00:00",
-            decision="allow",
-            reason="",
+            provider="groq",
+            model="openai/gpt-oss-20b",
+            pii_counts=(PiiCount(kind="aadhaar", count=1),),
+            status="sent",
+            timestamp=datetime(2026, 12, 24, 10, 0, tzinfo=timezone.utc),
+            reason_code="",
         )
     )
 
@@ -110,20 +113,17 @@ def test_audit_route_uses_injected_db_session(
     with TestClient(app) as client:
         response = client.get(
             "/api/audit",
-            params={"userId": "user-a"},
             headers={"Authorization": f"Bearer {raw_key}"},
         )
 
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "userId": "user-a",
-            "purpose": "kyc",
-            "consentRef": "consent-1",
-            "maskedText": "<AADHAAR_1> verified",
-            "tokensCount": 1,
-            "timestamp": "2026-12-24T10:00:00+00:00",
-            "decision": "allow",
-            "reason": "",
-        }
-    ]
+    body = response.json()
+    assert len(body) == 1
+    assert body[0]["endUserId"] == "user-a"
+    assert body[0]["purpose"] == "kyc"
+    assert body[0]["consentRef"] == "consent-1"
+    assert body[0]["piiCounts"] == {"aadhaar": 1}
+    assert body[0]["status"] == "sent"
+    assert body[0]["provider"] == "groq"
+    assert "maskedText" not in body[0]
+    assert "masked_text" not in body[0]

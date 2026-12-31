@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 
 @dataclass(frozen=True)
@@ -41,22 +42,41 @@ class Token:
 
 
 @dataclass(frozen=True)
+class PiiCount:
+    """Number of masked spans of one PII type in a chat call."""
+
+    kind: str
+    count: int
+
+
+@dataclass(frozen=True)
 class AuditEntry:
     """An immutable audit log entry.
 
-    Only masked text is recorded -- never raw PII. Every entry carries an
-    ``api_key_id`` and ``user_id`` so audit records can be scoped to an API key and user.
+    Only metadata and PII counts are recorded -- never message text or raw
+    PII. Every entry carries the owning platform user and API key so it can
+    be scoped and retained as evidence.
     """
 
+    owner_user_id: uuid.UUID
     api_key_id: uuid.UUID
-    user_id: str
-    purpose: str
-    consent_ref: str
-    masked_text: str
-    tokens_count: int
-    timestamp: str
-    decision: str  # "allow" or "block"
-    reason: str = ""  # explanation when decision is "block"
+    end_user_id: str | None
+    purpose: str | None
+    consent_ref: str | None
+    provider: str
+    model: str
+    pii_counts: tuple[PiiCount, ...]
+    status: str  # "sent", "blocked" or "failed"
+    timestamp: datetime
+    reason_code: str = ""
+
+
+@dataclass(frozen=True)
+class ApiKeyPrincipal:
+    """An authenticated API key and the platform user that owns it."""
+
+    api_key_id: uuid.UUID
+    owner_user_id: uuid.UUID
 
 
 @dataclass(frozen=True)

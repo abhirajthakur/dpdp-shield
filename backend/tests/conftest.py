@@ -132,11 +132,17 @@ def session_token(db_session: Session, user_id: str) -> str:
 
 
 @pytest.fixture
-def audit_log(db_session: Session, api_key_id: str) -> PostgresAuditLog:
+def audit_log(db_session: Session, api_key_id: str, user_id: str) -> PostgresAuditLog:
     """Return a Postgres audit log for the test API key using the test session."""
     settings = get_settings()
     return cast(
-        PostgresAuditLog, build_audit_log(settings, db_session, uuid.UUID(api_key_id))
+        PostgresAuditLog,
+        build_audit_log(
+            settings,
+            db_session,
+            uuid.UUID(api_key_id),
+            uuid.UUID(user_id),
+        ),
     )
 
 

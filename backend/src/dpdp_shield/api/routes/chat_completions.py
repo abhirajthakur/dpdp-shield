@@ -13,13 +13,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header
 
+from dpdp_shield.api.audit_recorder import ChatAuditRecorder
+from dpdp_shield.api.chat_results import log_pipeline_result, raise_for_pipeline
 from dpdp_shield.api.deps import (
-    get_api_key_id,
-    get_audit_log_store,
+    get_api_key_principal,
+    get_chat_audit_recorder,
     get_detector_list,
     get_llm_client,
 )
-from dpdp_shield.api.errors import blocked_request
 from dpdp_shield.api.schemas import (
     ChatCompletionChoice,
     ChatCompletionMessage,
@@ -28,8 +29,8 @@ from dpdp_shield.api.schemas import (
     ChatCompletionUsage,
 )
 from dpdp_shield.core.config import Settings, get_settings
-from dpdp_shield.domain.models import ChatMessage
-from dpdp_shield.domain.ports import LLM, AuditLog, Detector
+from dpdp_shield.domain.models import ApiKeyPrincipal, ChatMessage
+from dpdp_shield.domain.ports import LLM, Detector
 from dpdp_shield.services.pipeline import run_pipeline
 
 router = APIRouter(tags=["chat-completions"])
@@ -38,10 +39,10 @@ router = APIRouter(tags=["chat-completions"])
 @router.post("/v1/chat/completions", response_model=ChatCompletionResponse)
 def chat_completions(
     request: ChatCompletionRequest,
-    api_key_id: Annotated[uuid.UUID, Depends(get_api_key_id)],
+    recorder: Annotated[ChatAuditRecorder, Depends(get_chat_audit_recorder)],
+    principal: Annotated[ApiKeyPrincipal, Depends(get_api_key_principal)],
     detectors: Annotated[list[Detector], Depends(get_detector_list)],
     llm: Annotated[LLM, Depends(get_llm_client)],
-    audit_log: Annotated[AuditLog, Depends(get_audit_log_store)],
     settings: Annotated[Settings, Depends(get_settings)],
     end_user_id: Annotated[str | None, Header(alias="X-End-User-Id")] = None,
     purpose: Annotated[str | None, Header(alias="X-Purpose")] = None,
@@ -61,15 +62,15 @@ def chat_completions(
         user_id=end_user_id,
         purpose=purpose,
         consent_ref=consent_ref,
-        api_key_id=api_key_id,
+        api_key_id=principal.api_key_id,
+        owner_user_id=principal.owner_user_id,
         detectors=detectors,
         llm=llm,
-        audit_log=audit_log,
+        audit_log=recorder,
         allowed_purposes=settings.allowed_purposes,
     )
-
-    if result.decision == "block":
-        raise blocked_request(result.error, result.error_code)
+    log_pipeline_result(result)
+    raise_for_pipeline(result)
 
     return ChatCompletionResponse(
         id=f"chatcmpl-{uuid.uuid4()}",

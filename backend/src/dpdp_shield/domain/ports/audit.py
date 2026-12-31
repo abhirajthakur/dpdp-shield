@@ -8,18 +8,22 @@ from dpdp_shield.domain.models import AuditEntry
 
 
 class AuditLog(ABC):
-    """Interface for the audit log.
+    """Append-only interface for the audit trail.
 
-    Only masked text is recorded -- never raw PII. Every entry carries a
-    ``user_id``.
+    Rows contain metadata and PII counts -- never message text or raw PII.
+    Every entry carries an owner, API key and end user identifier.
     """
 
     @abstractmethod
     def append(self, entry: AuditEntry) -> None:
-        """Append an audit entry."""
+        """Append one immutable audit entry."""
         raise NotImplementedError
 
     @abstractmethod
-    def entries_for_user(self, user_id: str) -> list[AuditEntry]:
-        """Return audit entries for ``user_id`` (masked text only)."""
+    def entries_for_key(self, end_user_id: str | None = None) -> list[AuditEntry]:
+        """Return entries for this API key, newest first.
+
+        When ``end_user_id`` is given, only rows for that end user are
+        returned.
+        """
         raise NotImplementedError

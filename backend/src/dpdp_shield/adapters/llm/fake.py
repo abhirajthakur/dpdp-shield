@@ -16,6 +16,14 @@ class FakeLLM(LLM):
         self._response = response
         self.calls: list[str] = []
 
+    @property
+    def provider(self) -> str:
+        return "fake"
+
+    @property
+    def model(self) -> str:
+        return "fake"
+
     def generate(self, prompt: str, **kwargs) -> str:
         self.calls.append(prompt)
         if self._response is not None:

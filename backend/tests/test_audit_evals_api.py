@@ -1,74 +1,64 @@
-"""Tests for the audit API endpoints."""
+"""Tests for the audit trail store and response schema."""
 
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from dpdp_shield.api.schemas import AuditEntryResponse
-from dpdp_shield.domain.models import AuditEntry
+from dpdp_shield.domain.models import AuditEntry, PiiCount
 
 
-def test_audit_entries_for_user(audit_log, api_key_id):
-    """Audit log entries contain masked text only -- no raw PII."""
-    entry = AuditEntry(
+def _entry(api_key_id: str, owner_id: str, end_user_id: str = "user-a") -> AuditEntry:
+    return AuditEntry(
+        owner_user_id=uuid.UUID(owner_id),
         api_key_id=uuid.UUID(api_key_id),
-        user_id="user-a",
+        end_user_id=end_user_id,
         purpose="kyc",
         consent_ref="consent-1",
-        masked_text="<AADHAAR_1> verified",
-        tokens_count=1,
-        timestamp="2026-12-24T10:00:00+00:00",
-        decision="allow",
-        reason="",
+        provider="groq",
+        model="openai/gpt-oss-20b",
+        pii_counts=(PiiCount(kind="aadhaar", count=1),),
+        status="sent",
+        timestamp=datetime(2026, 12, 24, 10, 0, tzinfo=timezone.utc),
+        reason_code="",
     )
-    audit_log.append(entry)
 
-    entries = audit_log.entries_for_user("user-a")
+
+def test_audit_entries_for_key(audit_log, api_key_id, user_id):
+    audit_log.append(_entry(api_key_id, user_id))
+
+    entries = audit_log.entries_for_key("user-a")
     assert len(entries) == 1
-    assert entries[0].user_id == "user-a"
+    assert entries[0].end_user_id == "user-a"
     assert entries[0].purpose == "kyc"
     assert entries[0].consent_ref == "consent-1"
-    assert entries[0].masked_text == "<AADHAAR_1> verified"
-    assert entries[0].tokens_count == 1
-    assert entries[0].decision == "allow"
-    assert entries[0].reason == ""
-
-    # Raw PII must never appear in masked text.
-    assert "1234" not in entries[0].masked_text
-    assert "5678" not in entries[0].masked_text
+    assert entries[0].provider == "groq"
+    assert entries[0].pii_counts == (PiiCount(kind="aadhaar", count=1),)
+    assert entries[0].status == "sent"
 
 
-def test_audit_entries_user_isolation(audit_log, api_key_id):
-    """User B cannot see User A's audit entries."""
-    audit_log.append(
-        AuditEntry(
-            api_key_id=uuid.UUID(api_key_id),
-            user_id="user-a",
-            purpose="kyc",
-            consent_ref="c-1",
-            masked_text="<AADHAAR_1>",
-            tokens_count=1,
-            timestamp="2026-12-24T10:00:00+00:00",
-            decision="allow",
-            reason="",
-        )
-    )
-
-    entries_b = audit_log.entries_for_user("user-b")
-    assert entries_b == []
+def test_audit_entries_user_isolation(audit_log, api_key_id, user_id):
+    audit_log.append(_entry(api_key_id, user_id, "user-a"))
+    assert audit_log.entries_for_key("user-b") == []
 
 
 def test_audit_entry_response_schema():
-    """AuditEntryResponse serializes correctly."""
     entry = AuditEntryResponse(
-        userId="user-a",
+        owner_user_id=uuid.uuid4(),
+        api_key_id=uuid.uuid4(),
+        end_user_id="user-a",
         purpose="kyc",
-        consentRef="consent-1",
-        maskedText="<AADHAAR_1> verified",
-        tokensCount=1,
-        timestamp="2026-12-24T10:00:00+00:00",
-        decision="allow",
-        reason="",
+        consent_ref="consent-1",
+        provider="groq",
+        model="openai/gpt-oss-20b",
+        pii_counts={"aadhaar": 1},
+        status="sent",
+        reason_code=None,
+        timestamp=datetime(2026, 12, 24, 10, 0, tzinfo=timezone.utc),
     )
-    assert entry.userId == "user-a"
-    assert entry.decision == "allow"
+    dumped = entry.model_dump(by_alias=True)
+    assert dumped["endUserId"] == "user-a"
+    assert dumped["piiCounts"] == {"aadhaar": 1}
+    assert dumped["status"] == "sent"
+    assert "maskedText" not in dumped

@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     app_name: str = "dpdp-shield"
     environment: str = "development"
+    log_level: str = "INFO"
     vault_encryption_key: str = ""
 
     # Postgres configuration

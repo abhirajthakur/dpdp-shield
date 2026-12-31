@@ -65,9 +65,25 @@ def build_llm(settings: Settings) -> LLM:
     return FakeLLM()
 
 
-def build_audit_log(settings: Settings, session: Session, api_key_id: uuid.UUID) -> AuditLog:
-    """Build the audit log for ``api_key_id`` with an injected DB session."""
-    return PostgresAuditLog(session=session, api_key_id=api_key_id)
+def build_audit_log(
+    settings: Settings,
+    session: Session,
+    api_key_id: uuid.UUID,
+    owner_user_id: uuid.UUID,
+) -> AuditLog:
+    """Build the audit log for one key/owner with an injected DB session."""
+    return PostgresAuditLog(
+        session=session,
+        api_key_id=api_key_id,
+        owner_user_id=owner_user_id,
+    )
+
+
+def configured_llm_target(settings: Settings) -> tuple[str, str]:
+    """Return the configured provider/model used when no call was made."""
+    if settings.llm_provider == "groq":
+        return "groq", settings.groq_model
+    return "fake", "fake"
 
 
 def build_api_key_store(settings: Settings, session: Session) -> ApiKeyStore:

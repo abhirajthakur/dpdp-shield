@@ -1,81 +1,68 @@
-"""Pipeline: check end user ID, purpose and consent -> detect -> tokenize -> LLM -> restore -> audit.
+"""Pipeline: validate -> detect -> tokenize -> LLM -> restore -> audit.
 
-Fail-closed: if the end user ID, purpose or consent reference is missing, the
-purpose is not allowed, an ID contains PII, or detection/tokenize/LLM errors,
-the LLM is not called. Raw PII never reaches the LLM or the audit log -- only
-masked text and tokens.
+Fail-closed: if the end user ID, purpose, consent reference or message is
+missing, the purpose is not allowed, an ID contains PII, or detection, the LLM
+call or restoration fails, the LLM is not used or the reply is not returned.
+Raw PII and message text never reach the LLM or the audit trail.
 
-Token mapping is in-memory and discarded after each request. DPDP Shield does
-not store end customer PII.
+Token mapping is in-memory and discarded after each request. The audit entry
+records metadata and PII counts only.
 """
 
 from __future__ import annotations
 
+import time
 import uuid
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from dpdp_shield.domain.models import AuditEntry, ChatMessage
+from dpdp_shield.domain.models import AuditEntry, ChatMessage, PiiCount
 from dpdp_shield.domain.ports import LLM, AuditLog, Detector
 from dpdp_shield.services.tokenizer import restore, tokenize, tokenize_many
+
+
+@dataclass(frozen=True)
+class PipelineTimings:
+    """Wall-clock timings for one pipeline call, in milliseconds."""
+
+    mask_ms: float = 0.0
+    llm_ms: float = 0.0
+    restore_ms: float = 0.0
+    total_ms: float = 0.0
 
 
 @dataclass
 class PipelineResult:
     """Result of running the pipeline on a single message or conversation."""
 
-    decision: str  # "allow" or "block"
-    masked_text: str  # text sent to LLM (empty when blocked)
-    llm_response: str | None  # raw LLM response (None when blocked)
-    restored_response: str | None  # LLM response with tokens restored (None when blocked)
+    status: str  # "sent", "blocked" or "failed"
+    masked_text: str  # text sent to LLM (empty when not sent)
+    llm_response: str | None  # raw LLM response (None when unavailable)
+    restored_response: str | None  # LLM response with tokens restored
     audit_entry: AuditEntry
-    error: str | None  # error message when decision is "block"
-    error_code: str = ""
+    error: str | None  # safe error message, never exception text
+    error_code: str
+    timings: PipelineTimings
+
+    @property
+    def decision(self) -> str:
+        """Backwards-compatible allow/block view of the pipeline result."""
+        return "allow" if self.status == "sent" else "block"
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def _block(
-    *,
-    api_key_id: uuid.UUID,
-    user_id: str,
-    purpose: str,
-    consent_ref: str,
-    reason: str,
-    error_code: str,
-    audit_log: AuditLog,
-    masked_text: str = "",
-    tokens_count: int = 0,
-    llm_response: str | None = None,
-) -> PipelineResult:
-    entry = AuditEntry(
-        api_key_id=api_key_id,
-        user_id=user_id,
-        purpose=purpose,
-        consent_ref=consent_ref,
-        masked_text=masked_text,
-        tokens_count=tokens_count,
-        timestamp=_now(),
-        decision="block",
-        reason=reason,
-    )
-    audit_log.append(entry)
-    return PipelineResult(
-        decision="block",
-        masked_text=masked_text,
-        llm_response=llm_response,
-        restored_response=None,
-        audit_entry=entry,
-        error=reason,
-        error_code=error_code,
-    )
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 def _contains_pii(text: str, detectors: Sequence[Detector]) -> bool:
     return any(det.detect(text) for det in detectors)
+
+
+def _counts(tokens: Sequence) -> tuple[PiiCount, ...]:
+    counts = Counter(token.kind for token in tokens)
+    return tuple(PiiCount(kind=kind, count=count) for kind, count in sorted(counts.items()))
 
 
 def run_pipeline(
@@ -86,6 +73,7 @@ def run_pipeline(
     purpose: str | None = None,
     consent_ref: str | None = None,
     api_key_id: uuid.UUID,
+    owner_user_id: uuid.UUID,
     detectors: list[Detector],
     llm: LLM,
     audit_log: AuditLog,
@@ -93,93 +81,126 @@ def run_pipeline(
 ) -> PipelineResult:
     """Run the full DPDP Shield pipeline on a message or conversation.
 
-    Steps:
-      1. Check end user ID, purpose and consent reference (fail closed).
-      2. Reject PII in the end user ID or consent reference.
-      3. Detect and tokenize PII spans, keeping the map in memory only.
-      4. Call the LLM with masked text only.
-      5. Restore tokens in the LLM response using the in-memory map.
-      6. Append an audit entry (masked text only).
+    Every call appends exactly one audit entry. Validation rejections are
+    ``blocked``; operational failures are ``failed``; completed model calls
+    are ``sent``. Rejected caller values are never written to the entry.
     """
+    started = time.perf_counter()
+    provider = llm.provider
+    model = llm.model
+
+    def finish(
+        *,
+        status: str,
+        error_code: str = "",
+        error: str | None = None,
+        end_user_id: str | None = None,
+        saved_purpose: str | None = None,
+        consent_ref_value: str | None = None,
+        counts: tuple[PiiCount, ...] = (),
+        masked_text: str = "",
+        llm_response: str | None = None,
+        restored_response: str | None = None,
+        mask_ms: float = 0.0,
+        llm_ms: float = 0.0,
+        restore_ms: float = 0.0,
+    ) -> PipelineResult:
+        timings = PipelineTimings(
+            mask_ms=round(mask_ms, 3),
+            llm_ms=round(llm_ms, 3),
+            restore_ms=round(restore_ms, 3),
+            total_ms=round((time.perf_counter() - started) * 1000, 3),
+        )
+        entry = AuditEntry(
+            owner_user_id=owner_user_id,
+            api_key_id=api_key_id,
+            end_user_id=end_user_id,
+            purpose=saved_purpose,
+            consent_ref=consent_ref_value,
+            provider=provider,
+            model=model,
+            pii_counts=counts,
+            status=status,
+            reason_code=error_code,
+            timestamp=_now(),
+        )
+        audit_log.append(entry)
+        return PipelineResult(
+            status=status,
+            masked_text=masked_text,
+            llm_response=llm_response,
+            restored_response=restored_response,
+            audit_entry=entry,
+            error=error,
+            error_code=error_code,
+            timings=timings,
+        )
+
     clean_user_id = (user_id or "").strip()
     clean_purpose = (purpose or "").strip()
     clean_consent = (consent_ref or "").strip()
+    has_text = bool((text or "").strip()) if messages is None else bool(
+        messages and any(message.content.strip() for message in messages)
+    )
 
-    # --- Step 1: required fields and allowed purpose (fail closed) ---
+    # --- Required fields and allowed purpose (fail closed) ---
     if not clean_user_id:
-        return _block(
-            api_key_id=api_key_id,
-            user_id="",
-            purpose="",
-            consent_ref="",
-            reason="missing end user id",
+        return finish(
+            status="blocked",
             error_code="missing_end_user_id",
-            audit_log=audit_log,
+            error="missing end user id",
         )
-
     if not clean_purpose:
-        return _block(
-            api_key_id=api_key_id,
-            user_id="",
-            purpose="",
-            consent_ref="",
-            reason="missing purpose",
+        return finish(
+            status="blocked",
             error_code="missing_purpose",
-            audit_log=audit_log,
+            error="missing purpose",
         )
-
     if allowed_purposes is not None and clean_purpose not in allowed_purposes:
-        return _block(
-            api_key_id=api_key_id,
-            user_id="",
-            purpose="",
-            consent_ref="",
-            reason="unknown purpose",
+        return finish(
+            status="blocked",
             error_code="unknown_purpose",
-            audit_log=audit_log,
+            error="unknown purpose",
         )
-
     if not clean_consent:
-        return _block(
-            api_key_id=api_key_id,
-            user_id="",
-            purpose="",
-            consent_ref="",
-            reason="missing consent reference",
+        return finish(
+            status="blocked",
             error_code="missing_consent",
-            audit_log=audit_log,
+            error="missing consent reference",
+        )
+    if not has_text:
+        return finish(
+            status="blocked",
+            error_code="missing_message",
+            error="missing message",
         )
 
-    # --- Step 2: reject PII in the end user ID or consent reference ---
+    # --- Reject PII in the end user ID or consent reference ---
+    mask_started = time.perf_counter()
     try:
         user_id_has_pii = _contains_pii(clean_user_id, detectors)
         consent_has_pii = _contains_pii(clean_consent, detectors)
-    except Exception as exc:  # fail closed on detection error  # noqa: BLE001
-        return _block(
-            api_key_id=api_key_id,
-            user_id="",
-            purpose="",
-            consent_ref="",
-            reason=f"detection error: {exc}",
+    except Exception:  # noqa: BLE001 - fail closed on detector error
+        return finish(
+            status="failed",
             error_code="detection_error",
-            audit_log=audit_log,
+            error="Text processing failed",
+            mask_ms=(time.perf_counter() - mask_started) * 1000,
         )
 
     if user_id_has_pii or consent_has_pii:
-        reason = "PII in end user id" if user_id_has_pii else "PII in consent reference"
-        error_code = "pii_in_end_user_id" if user_id_has_pii else "pii_in_consent_ref"
-        return _block(
-            api_key_id=api_key_id,
-            user_id="" if user_id_has_pii else clean_user_id,
-            purpose=clean_purpose,
-            consent_ref="" if consent_has_pii else clean_consent,
-            reason=reason,
-            error_code=error_code,
-            audit_log=audit_log,
+        if user_id_has_pii:
+            code, message = "pii_in_end_user_id", "PII in end user id"
+        else:
+            code, message = "pii_in_consent_ref", "PII in consent reference"
+        return finish(
+            status="blocked",
+            error_code=code,
+            error=message,
+            mask_ms=(time.perf_counter() - mask_started) * 1000,
         )
 
-    # --- Step 3: detect and tokenize PII spans (map lives in memory only) ---
-    masked_messages: list[dict[str, str]] = []
+    # --- Detect and tokenize PII spans (map lives in memory only) ---
     try:
         if messages is not None:
             masked_contents, tokens, token_to_value = tokenize_many(
@@ -192,74 +213,74 @@ def run_pipeline(
             ]
             masked_text = "\n".join(masked_contents)
         else:
+            masked_messages = []
             masked_text, tokens, token_to_value = tokenize(text or "", detectors)
-    except Exception as exc:  # fail closed on detection error  # noqa: BLE001
-        return _block(
-            api_key_id=api_key_id,
-            user_id=clean_user_id,
-            purpose=clean_purpose,
-            consent_ref=clean_consent,
-            reason=f"detection error: {exc}",
+    except Exception:  # noqa: BLE001 - fail closed on detector/tokenizer error
+        return finish(
+            status="failed",
             error_code="detection_error",
-            audit_log=audit_log,
+            error="Text processing failed",
+            end_user_id=clean_user_id,
+            saved_purpose=clean_purpose,
+            consent_ref_value=clean_consent,
+            mask_ms=(time.perf_counter() - mask_started) * 1000,
         )
+    mask_ms = (time.perf_counter() - mask_started) * 1000
+    counts = _counts(tokens)
 
-    # --- Step 4: call LLM with masked text only ---
+    # --- Call LLM with masked text only ---
+    llm_started = time.perf_counter()
     try:
         if messages is not None:
             llm_response = llm.generate_chat(masked_messages)
         else:
             llm_response = llm.generate(masked_text)
-    except Exception as exc:  # fail closed on LLM error  # noqa: BLE001
-        return _block(
-            api_key_id=api_key_id,
-            user_id=clean_user_id,
-            purpose=clean_purpose,
-            consent_ref=clean_consent,
-            masked_text=masked_text,
-            tokens_count=len(tokens),
-            reason=f"LLM error: {exc}",
+    except Exception:  # noqa: BLE001 - fail closed on provider error
+        return finish(
+            status="failed",
             error_code="llm_error",
-            audit_log=audit_log,
+            error="Model request failed",
+            end_user_id=clean_user_id,
+            saved_purpose=clean_purpose,
+            consent_ref_value=clean_consent,
+            counts=counts,
+            masked_text=masked_text,
+            mask_ms=mask_ms,
+            llm_ms=(time.perf_counter() - llm_started) * 1000,
         )
+    llm_ms = (time.perf_counter() - llm_started) * 1000
 
-    # --- Step 5: restore tokens in LLM response using in-memory map ---
+    # --- Restore tokens in LLM response using in-memory map ---
+    restore_started = time.perf_counter()
     try:
         restored_response = restore(llm_response, token_to_value)
-    except Exception as exc:  # fail closed on restore error  # noqa: BLE001
-        return _block(
-            api_key_id=api_key_id,
-            user_id=clean_user_id,
-            purpose=clean_purpose,
-            consent_ref=clean_consent,
-            masked_text=masked_text,
-            tokens_count=len(tokens),
-            llm_response=llm_response,
-            reason=f"restore error: {exc}",
+    except Exception:  # noqa: BLE001 - fail closed on restore error
+        return finish(
+            status="failed",
             error_code="restore_error",
-            audit_log=audit_log,
+            error="Response processing failed",
+            end_user_id=clean_user_id,
+            saved_purpose=clean_purpose,
+            consent_ref_value=clean_consent,
+            counts=counts,
+            masked_text=masked_text,
+            llm_response=llm_response,
+            mask_ms=mask_ms,
+            llm_ms=llm_ms,
+            restore_ms=(time.perf_counter() - restore_started) * 1000,
         )
+    restore_ms = (time.perf_counter() - restore_started) * 1000
 
-    # --- Step 6: audit log (masked text only) ---
-    entry = AuditEntry(
-        api_key_id=api_key_id,
-        user_id=clean_user_id,
-        purpose=clean_purpose,
-        consent_ref=clean_consent,
-        masked_text=masked_text,
-        tokens_count=len(tokens),
-        timestamp=_now(),
-        decision="allow",
-        reason="",
-    )
-    audit_log.append(entry)
-
-    return PipelineResult(
-        decision="allow",
+    return finish(
+        status="sent",
+        end_user_id=clean_user_id,
+        saved_purpose=clean_purpose,
+        consent_ref_value=clean_consent,
+        counts=counts,
         masked_text=masked_text,
         llm_response=llm_response,
         restored_response=restored_response,
-        audit_entry=entry,
-        error=None,
-        error_code="",
+        mask_ms=mask_ms,
+        llm_ms=llm_ms,
+        restore_ms=restore_ms,
     )

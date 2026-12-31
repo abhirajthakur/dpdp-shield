@@ -7,16 +7,20 @@ all stores in one request.
 
 from __future__ import annotations
 
+import logging
 import uuid
+from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from dpdp_shield.api.audit_recorder import ChatAuditRecorder
 from dpdp_shield.api.schemas import ErrorDetail, ErrorResponse
 from dpdp_shield.core.config import Settings, get_settings
 from dpdp_shield.core.database import get_db
-from dpdp_shield.domain.models import User
+from dpdp_shield.core.logging import log_event
+from dpdp_shield.domain.models import ApiKeyPrincipal, User
 from dpdp_shield.domain.ports import (
     LLM,
     ApiKeyStore,
@@ -30,6 +34,7 @@ from dpdp_shield.registry import (
     build_detectors,
     build_llm,
     build_user_store,
+    configured_llm_target,
 )
 
 
@@ -105,13 +110,13 @@ def get_current_user(
     return user
 
 
-def get_api_key_id(
+def get_api_key_principal(
     key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
     authorization: Annotated[str | None, Header()] = None,
-) -> uuid.UUID:
-    """Authenticate ``Authorization: Bearer <key>`` and return the ``api_key_id``.
+) -> ApiKeyPrincipal:
+    """Authenticate an API key and return its key and owner IDs.
 
-    Returns ``401`` for missing, malformed, invalid, or revoked keys.
+    Returns ``401`` for missing, malformed, invalid, revoked or orphaned keys.
     """
     if not authorization:
         raise HTTPException(
@@ -136,15 +141,78 @@ def get_api_key_id(
             detail=_error_response("unauthorized", "Invalid API key"),
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return api_key_id
+    owner_user_id = key_store.get_user_id(api_key_id)
+    if owner_user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail=_error_response("unauthorized", "Invalid API key"),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return ApiKeyPrincipal(api_key_id=api_key_id, owner_user_id=owner_user_id)
+
+
+def get_api_key_id(
+    principal: Annotated[ApiKeyPrincipal, Depends(get_api_key_principal)],
+) -> uuid.UUID:
+    """Return the authenticated ``api_key_id``."""
+    return principal.api_key_id
 
 
 def get_audit_log_store(
     settings: Annotated[Settings, Depends(get_settings)],
     session: Annotated[Session, Depends(get_db)],
-    api_key_id: Annotated[uuid.UUID, Depends(get_api_key_id)],
+    principal: Annotated[ApiKeyPrincipal, Depends(get_api_key_principal)],
 ) -> AuditLog:
-    return build_audit_log(settings, session, api_key_id)
+    return build_audit_log(
+        settings,
+        session,
+        principal.api_key_id,
+        principal.owner_user_id,
+    )
+
+
+def get_chat_audit_recorder(
+    request: Request,
+    principal: Annotated[ApiKeyPrincipal, Depends(get_api_key_principal)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    session: Annotated[Session, Depends(get_db)],
+) -> Iterator[ChatAuditRecorder]:
+    """Yield a recorder that guarantees one audit row for a chat call."""
+    fallback_provider, fallback_model = configured_llm_target(settings)
+    store = build_audit_log(
+        settings,
+        session,
+        principal.api_key_id,
+        principal.owner_user_id,
+    )
+
+    def mark_recorded() -> None:
+        request.state.chat_audit_recorded = True
+
+    request.state.chat_audit_recorded = False
+    recorder = ChatAuditRecorder(
+        store,
+        owner_user_id=principal.owner_user_id,
+        api_key_id=principal.api_key_id,
+        fallback_provider=fallback_provider,
+        fallback_model=fallback_model,
+        on_record=mark_recorded,
+    )
+    request.state.chat_audit_recorder = recorder
+    try:
+        yield recorder
+    except Exception as exc:
+        try:
+            recorder.ensure_recorded(exc)
+        except Exception as audit_exc:  # noqa: BLE001 - preserve original exception
+            log_event(
+                "audit_fallback_failed",
+                level=logging.ERROR,
+                errorType=type(audit_exc).__name__,
+            )
+        raise
+    else:
+        recorder.ensure_recorded(None)
 
 
 def get_llm_client(

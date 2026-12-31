@@ -13,6 +13,16 @@ class LLM(ABC):
     text.
     """
 
+    @property
+    def provider(self) -> str:
+        """Provider name recorded in the audit trail."""
+        return "unknown"
+
+    @property
+    def model(self) -> str:
+        """Model name recorded in the audit trail."""
+        return "unknown"
+
     @abstractmethod
     def generate(self, prompt: str, **kwargs) -> str:
         """Generate a completion for ``prompt``."""
