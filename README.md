@@ -36,7 +36,7 @@ FastAPI route (deps -> registry)
 [6] restore tokens using in-memory map
     |
     v
-[7] audit log (Postgres, masked text only)
+[7] append-only audit row (Postgres, metadata + PII counts only)
     |
     v
 reply returned to the app (standard OpenAI response on /v1)
@@ -56,8 +56,10 @@ API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` 
 - `POST/GET/DELETE /api/api-keys*` — session token; create, list and revoke `dpk_` API keys (raw key shown once)
 - `POST /api/chat` — API key (`dpk_...`); demo route; body `{endUserId, purpose, consentRef, message}`, returns `{reply, decision, tokensCount}`
 - `POST /v1/chat/completions` — API key (`dpk_...`); OpenAI-compatible product route; headers `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref`; accepts full conversation history and returns a standard OpenAI response with values restored
-- `GET /api/audit?userId=...` — API key (`dpk_...`); masked audit entries for one end customer in the key's scope
+- `GET /api/audit?endUserId=...` — API key (`dpk_...`); newest-first audit metadata for the key's scope; optional `endUserId` filter; `endUserId` can be omitted to list all rows for the key
 - `GET /health` — public health check
+
+Every authenticated chat call writes exactly one audit row with `ownerUserId`, `apiKeyId`, `endUserId`, `purpose`, `consentRef`, `provider`, `model`, `piiCounts`, `status` (`sent`, `blocked` or `failed`), `reasonCode` and `timestamp`. Rows are append-only (a Postgres trigger rejects updates and deletes) and never store message text or raw PII. Blocked validation requests keep only the owner, key, target provider/model, status, safe reason code and time; rejected values are not stored. Operational failures return 5xx (`502` for model errors), validation blocks return 400, and malformed bodies return a sanitized 422. App logs are JSON lines on stdout with a per-request `X-Request-ID`, timings and safe event fields; no message text, bodies, query strings or exception messages are logged.
 
 ### Purpose and consent references (claimed basis, not verified)
 
@@ -65,7 +67,7 @@ API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` 
 
 `consentRef` points to the company's own proof that the person agreed — e.g. `cr_2041`, the ID of a consent record in the company's database. DPDP Shield never verifies it.
 
-An audit row reads: at 10:42, `u_8f3a`'s data (1 Aadhaar, 1 PAN, both masked) went to Groq for `kyc_update`, under consent `cr_2041`. If someone later asks why their data went to an AI company, the business can look up `cr_2041` and show when and how they agreed.
+An audit row reads: at 10:42, `u_8f3a`'s data (1 Aadhaar, 1 PAN masked) went to Groq for `kyc_update`, under consent `cr_2041`. If someone later asks why their data went to an AI company, the business can look up `cr_2041` and show when and how they agreed.
 
 What DPDP Shield can't do: it doesn't check that `cr_2041` exists, covers that purpose, or hasn't been withdrawn. A caller could send any made-up value. It only refuses calls that leave these out, or use a purpose that isn't on your allowed list — so the company remains responsible for consent being real.
 
@@ -125,7 +127,8 @@ Decisions:
 
 - Use rule-based detectors with checksums and Hinglish normalization (Devanagari digits, whitespace, lowercase) plus an original-position map instead of a trained NER model.
 - Fail closed: missing fields, unknown purpose, PII in an ID, or detector/tokenizer errors block the request before the LLM is called.
-- Keep raw PII only in per-request in-memory token maps; send tokens to the LLM and write only masked text to the audit log. No persistent vault -- end customers manage their own data.
+- Keep raw PII only in per-request in-memory token maps; send tokens to the LLM and write only metadata and PII counts to the audit log. No persistent vault -- end customers manage their own data.
+- Make the audit trail append-only with a Postgres trigger, and log structured JSON app events with request IDs and timings but no message text or raw PII.
 - Serve one shared pipeline behind two thin routes: `/v1/chat/completions` for real apps using the OpenAI client and `/api/chat` for the demo screen that needs decision and token details.
 - Keep adapters behind domain ports, built only through `registry.py` and injected into routes with FastAPI `Depends`. Store adapters share a request-scoped SQLAlchemy session yielded from `core/database.py`.
 - API key authentication uses SHA-256 hashes with a unique index; revocation sets `revoked_at` and is immediate.
@@ -169,7 +172,7 @@ Backend (Python, uv):
 ```bash
 docker compose up -d db
 cd backend
-cp .env.example .env   # set LLM_PROVIDER (fake or groq) and ALLOWED_PURPOSES
+cp .env.example .env   # set LLM_PROVIDER (fake or groq), ALLOWED_PURPOSES and LOG_LEVEL
 uv sync
 uv run alembic upgrade head
 uv run pytest
@@ -196,12 +199,12 @@ The held-out set is not part of normal development runs; run it only when explic
 ```text
 backend/
   src/dpdp_shield/
-    core/            config.py, database.py, normalizer.py
+    core/            config.py, database.py, logging.py, normalizer.py
     domain/          models.py, ports/
     services/        pipeline.py, tokenizer.py, erasure.py, auth.py, user.py
     adapters/        detectors/, llm/, stores/ (models/, audit.py, api_keys.py, users.py)
     evals/           run.py, metrics.py, presidio.py
-    api/             app.py, deps.py, schemas.py, routes/
+    api/             app.py, deps.py, audit_recorder.py, chat_results.py, schemas/, routes/
     cli.py           CLI for creating and revoking hashed API keys
     registry.py      builds adapters from settings and the DB session
   migrations/        Alembic migrations (alembic.ini at backend root)

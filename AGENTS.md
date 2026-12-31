@@ -40,8 +40,7 @@ It is a portfolio project using synthetic data only, with bank customer support 
 - Imports point inward. `domain/` imports no other project module and no FastAPI, Groq or database library. `services/` uses `domain/` only.
 - Only `registry.py` creates concrete adapters. `api/deps.py` gets them from there.
 - All config comes from `core/config.py`. No `os.getenv` elsewhere.
-- Every stored record has an `api_key_id` and a `user_id` (audit entries only; vault removed).
-- Every API key belongs to an internal `users` table row (user_id FK).
+- Audit rows carry `owner_user_id` and `api_key_id`; accepted calls also carry `end_user_id`, `purpose` and `consent_ref`. Every API key belongs to an internal `users` table row (user_id FK).
 
 ## Privacy and security rules
 
@@ -58,8 +57,8 @@ It is a portfolio project using synthetic data only, with bank customer support 
 
 ## Audit and logs
 
-- **Audit trail:** append-only table: API key, user, purpose, consent, masked text, PII counts, sent/blocked/failed. Also record erasures and consent changes. Each row stores a hash of the previous row.
-- **App logs:** JSON lines with request ID, errors and timings. No message text.
+- **Audit trail:** append-only table: owner user, API key, end user, purpose, consent reference, provider, model, PII counts (JSON object by type), status (`sent`/`blocked`/`failed`), safe reason code and timestamp. Never store message text or rejected values. Rejected requests with a valid key get a row with no caller-supplied context fields; validation rejections are `blocked`, operational failures are `failed`. Also record erasures and consent changes. A DB trigger rejects UPDATE/DELETE; no cascade deletes.
+- **App logs:** JSON lines to stdout with request ID (`X-Request-ID`), errors and timings. No message text, bodies, query strings, IDs, keys or exception messages.
 
 ## API
 
@@ -73,12 +72,12 @@ JSON, camelCase. Auth: `Authorization: Bearer <key>`.
 | `GET /users/me`                                                                             | key    |
 | `POST /chat` `{endUserId, purpose, consentRef, message}`                                    | key    |
 | `POST /v1/chat/completions` `{model, messages}` + `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref` headers | key |
-| `GET /audit?userId=`                                                                        | key    |
+| `GET /audit?endUserId=` (optional filter)                                                   | key    |
 
 - `/chat` is the demo route: it takes `endUserId` (end customer), `purpose`, `consentRef`, `message` and returns `{reply, decision, tokensCount}`.
 - `/v1/chat/completions` is the product route: OpenAI-compatible, accepts the full conversation, and returns a standard OpenAI response with real values restored.
 - Allowed purposes come from settings (`ALLOWED_PURPOSES`). A missing field, unknown purpose or PII in `endUserId` / `consentRef` returns 400. Consent is only stored as a reference; it is never verified.
-- `/audit` takes `userId` (end customer) query param and returns masked audit entries scoped to the calling API key.
+- `/audit` returns newest-first audit metadata and PII counts scoped to the calling API key; optional `endUserId` query param filters by end customer.
 - `/users/me` returns the calling user's `userId` and `email`.
 - All data endpoints are scoped to the authenticated API key's `api_key_id`. One key cannot read another key's users or audit entries.
 - Errors: `{error: {code, message}, sentToModel}`.
