@@ -153,13 +153,14 @@ function Playground() {
 
 function Audit() {
   const [userId, setUserId] = useState("user_001");
-  const { data, error } = useLoad(() => api.audit(userId), userId);
+  const { data, error } = useLoad(() => api.audit(userId || undefined), userId);
 
   return (
     <div className="grid gap-4">
       <label className="font-bold">
-        Select user
+        Select end user
         <select className="ml-3" value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <option value="">All end users</option>
           <option>user_001</option>
           <option>user_002</option>
         </select>
@@ -176,12 +177,14 @@ function Audit() {
               <tr>
                 {[
                   "Time",
-                  "User",
+                  "Status",
+                  "End user",
                   "Purpose",
                   "Consent",
-                  "Masked text",
-                  "Tokens",
-                  "Decision",
+                  "Owner",
+                  "Key",
+                  "Provider / model",
+                  "PII counts",
                   "Reason",
                 ].map((h) => (
                   <th key={h}>{h}</th>
@@ -193,13 +196,21 @@ function Audit() {
               {data.map((e, i) => (
                 <tr key={`${e.timestamp}-${i}`}>
                   <td>{new Date(e.timestamp).toLocaleString()}</td>
-                  <td>{e.userId}</td>
-                  <td>{e.purpose}</td>
-                  <td>{e.consentRef}</td>
-                  <td>{e.maskedText}</td>
-                  <td>{e.tokensCount}</td>
-                  <td>{e.decision}</td>
-                  <td>{e.reason}</td>
+                  <td>{e.status}</td>
+                  <td title={e.endUserId ?? undefined}>{e.endUserId ?? "—"}</td>
+                  <td>{e.purpose ?? "—"}</td>
+                  <td>{e.consentRef ?? "—"}</td>
+                  <td title={e.ownerUserId}>{e.ownerUserId.slice(0, 8)}</td>
+                  <td title={e.apiKeyId}>{e.apiKeyId.slice(0, 8)}</td>
+                  <td>
+                    {e.provider} / {e.model}
+                  </td>
+                  <td>
+                    {Object.entries(e.piiCounts)
+                      .map(([kind, count]) => `${kind}: ${count}`)
+                      .join(", ") || "—"}
+                  </td>
+                  <td>{e.reasonCode ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

@@ -5,14 +5,17 @@ export type ChatResponse = {
 };
 
 export type AuditEntry = {
-  userId: string;
-  purpose: string;
-  consentRef: string;
-  maskedText: string;
-  tokensCount: number;
+  ownerUserId: string;
+  apiKeyId: string;
+  endUserId: string | null;
+  purpose: string | null;
+  consentRef: string | null;
+  provider: string;
+  model: string;
+  piiCounts: Record<string, number>;
+  status: "sent" | "blocked" | "failed";
+  reasonCode: string | null;
   timestamp: string;
-  decision: string;
-  reason: string;
 };
 
 export type EvalResult = {
@@ -81,8 +84,12 @@ export const api = {
   erase: (userId: string) =>
     call<ErasureReceipt>(`/api/users/${encodeURIComponent(userId)}`, { method: "DELETE" }),
 
-  audit: (userId: string) =>
-    call<AuditEntry[]>(`/api/audit?userId=${encodeURIComponent(userId)}`),
+  audit: (endUserId?: string) =>
+    call<AuditEntry[]>(
+      endUserId
+        ? `/api/audit?endUserId=${encodeURIComponent(endUserId)}`
+        : "/api/audit",
+    ),
 
   evals: () => call<EvalsResponse>("/api/evals/latest"),
 };
