@@ -22,7 +22,7 @@ export type AuditEntry = {
   provider: string;
   model: string;
   piiCounts: Record<string, number>;
-  status: "sent" | "blocked" | "failed";
+  status: "sent" | "blocked" | "failed" | "erased";
   reasonCode: string | null;
   timestamp: string;
 };
@@ -41,14 +41,10 @@ export type EvalsResponse = {
   results: Record<string, EvalResult>;
 };
 
-export type UserDataResponse = {
-  userId: string;
-  data: Record<string, unknown>[];
-};
-
 export type ErasureReceipt = {
   deleted: string[];
   retained: { what: string; why: string; untilWhen: string }[];
+  failed: string[];
 };
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
@@ -85,13 +81,8 @@ export const api = {
   chat: (b: { endUserId: string; message: string; purpose: string; consentRef: string }) =>
     call<ChatResponse>("/api/chat", { method: "POST", body: JSON.stringify(b) }),
 
-  users: () => call<string[]>("/api/users"),
-
-  userData: (userId: string) =>
-    call<UserDataResponse>(`/api/users/${encodeURIComponent(userId)}/data`),
-
   erase: (userId: string) =>
-    call<ErasureReceipt>(`/api/users/${encodeURIComponent(userId)}`, { method: "DELETE" }),
+    call<ErasureReceipt>(`/api/end-users/${encodeURIComponent(userId)}`, { method: "DELETE" }),
 
   audit: (endUserId?: string) =>
     call<AuditEntry[]>(

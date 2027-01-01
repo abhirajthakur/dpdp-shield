@@ -261,15 +261,11 @@ function Audit() {
 }
 
 function Erase() {
-  const users = useLoad(api.users);
-
   const [id, setId] = useState("user_001");
   const [sure, setSure] = useState(false);
   const [receipt, setReceipt] = useState<ErasureReceipt>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const preview = useLoad(() => api.userData(id), id);
 
   async function go() {
     setBusy(true);
@@ -286,16 +282,12 @@ function Erase() {
     }
   }
 
-  if (!users.data) {
-    return <Wait error={users.error} />;
-  }
-
   return (
     <div className="max-w-lg grid gap-4">
       <label className="font-bold">
-        User
-        <select
-          className="ml-3"
+        End user ID
+        <input
+          className="sheet ml-3"
           value={id}
           disabled={busy}
           onChange={(e) => {
@@ -304,28 +296,8 @@ function Erase() {
             setSure(false);
             setError("");
           }}
-        >
-          {users.data.map((u) => (
-            <option key={u}>{u}</option>
-          ))}
-        </select>
+        />
       </label>
-
-      <h2 className="font-bold">User data preview</h2>
-
-      {!preview.data && <Wait error={preview.error} />}
-
-      {preview.data && (
-        <div className="sheet">
-          <p className="font-bold">User ID: {preview.data.userId}</p>
-
-          <p>Records found: {preview.data.data.length}</p>
-
-          <pre className="overflow-x-auto text-sm mt-3">
-            {JSON.stringify(preview.data.data, null, 2)}
-          </pre>
-        </div>
-      )}
 
       {sure ? (
         <div className="flex gap-3">
@@ -338,7 +310,7 @@ function Erase() {
       ) : (
         <button
           className="btn danger justify-self-start"
-          disabled={busy || !preview.data}
+          disabled={busy || !id.trim()}
           onClick={() => setSure(true)}
         >
           Erase this user's data
@@ -356,12 +328,18 @@ function Erase() {
           <h2 className="font-bold">Erasure receipt: {id}</h2>
 
           {receipt.deleted.map((d, i) => (
-            <p key={i}>Deleted: {d}</p>
+            <p key={i}>Removed from view: {d}</p>
           ))}
 
           {receipt.retained.map((r, i) => (
             <p key={i}>
-              Kept: {r.what}. Why: {r.why}. Until: {r.untilWhen}.
+              Retained: {r.what}. Why: {r.why}. Until: {r.untilWhen}.
+            </p>
+          ))}
+
+          {receipt.failed.map((f, i) => (
+            <p key={i} role="alert" className="text-(--red)">
+              Failed: {f}
             </p>
           ))}
         </div>

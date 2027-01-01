@@ -6,7 +6,7 @@ The domain layer imports no other project module and no FastAPI, Groq or databas
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 
@@ -80,7 +80,7 @@ class AuditEntry:
     provider: str
     model: str
     pii_counts: tuple[PiiCount, ...]
-    status: str  # "sent", "blocked" or "failed"
+    status: str  # "sent", "blocked", "failed" or "erased"
     timestamp: datetime
     reason_code: str = ""
 
@@ -126,10 +126,12 @@ class RetainedRecord:
 class ErasureReceipt:
     """Receipt from erasing a user's data.
 
-    ``deleted`` lists what was removed, ``retained`` lists what must be kept
-    (with why and until when). Records that must be retained per DPDP Rule
-    8(3) move to restricted storage for at least one year.
+    ``deleted`` lists what was removed from the API view, ``retained`` lists
+    what must be kept (with why and until when), and ``failed`` lists any
+    stores that could not complete erasure. Records that must be retained per
+    DPDP Rule 8(3) stay in restricted storage for at least one year.
     """
 
     deleted: list[str]
     retained: list[RetainedRecord]
+    failed: list[str] = field(default_factory=list)

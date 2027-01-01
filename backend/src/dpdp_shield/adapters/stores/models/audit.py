@@ -24,7 +24,7 @@ class AuditLog(Base):
     __tablename__ = "audit_log"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('sent', 'blocked', 'failed')",
+            "status IN ('sent', 'blocked', 'failed', 'erased')",
             name="ck_audit_log_status",
         ),
         Index("ix_audit_log_api_key_timestamp", "api_key_id", "timestamp"),

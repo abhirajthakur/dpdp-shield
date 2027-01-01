@@ -33,6 +33,7 @@ from dpdp_shield.api.schemas.chat import (
     ChatResponse,
     MaskedSpanResponse,
 )
+from dpdp_shield.api.schemas.erasure import ErasureReceiptResponse, RetainedRecordResponse
 
 
 class ErrorDetail(BaseModel):
@@ -57,9 +58,11 @@ __all__ = [
     "ChatCompletionUsage",
     "ChatRequest",
     "ChatResponse",
+    "ErasureReceiptResponse",
     "ErrorDetail",
     "ErrorResponse",
     "MaskedSpanResponse",
+    "RetainedRecordResponse",
     "RevokeApiKeyRequest",
     "SigninRequest",
     "SigninResponse",

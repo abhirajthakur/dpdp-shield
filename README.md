@@ -46,6 +46,7 @@ POST /api/users/signup {email, password} -> create internal user
 POST /api/users/signin {email, password} -> verify credentials and rotate session token
 GET /api/users/me                         -> current user info (session token required)
 /api/api-keys*                            -> manage dpk_ API keys (session token required)
+DELETE /api/end-users/{endUserId}         -> erase an end user's audit view (API key required)
 ```
 
 API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` require `Authorization: Bearer <token>`):
@@ -57,11 +58,12 @@ API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` 
 - `POST /api/chat` — API key (`dpk_...`); demo route; body `{endUserId, purpose, consentRef, message}`; adds the bank-support system prompt and returns `{reply, decision, tokensCount, maskingMs, spans}` where each span has `{start, end, kind, token}` using UTF-16 code-unit offsets into the original message
 - `POST /v1/chat/completions` — API key (`dpk_...`); OpenAI-compatible product route; headers `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref`; masks every system, history and user message, returns a standard OpenAI response with values restored, and rejects streaming or unsupported message content/fields with 422 instead of passing them through
 - `GET /api/audit?endUserId=...` — API key (`dpk_...`); newest-first audit metadata for the key's scope; optional `endUserId` filter; `endUserId` can be omitted to list all rows for the key
+- `DELETE /api/end-users/{endUserId}` — API key (`dpk_...`); appends an `erased` audit row for the calling owner and hides that end user's earlier rows from `GET /api/audit` for that owner; returns `{deleted, retained, failed}` where retained records list `what`, `why` and `untilWhen`; audit rows are never edited or deleted
 - `GET /health` — public health check
 
 Literal token-shaped text typed by a caller (for example `<PAN_1>`) is reserved, so generated tokens skip those numbers and restoration never turns the caller's literal text into a real value. Only `/api/chat` adds the bank-support system prompt; `/v1/chat/completions` preserves the caller's messages as-is (masked).
 
-Every authenticated chat call writes exactly one audit row with `ownerUserId`, `apiKeyId`, `endUserId`, `purpose`, `consentRef`, `provider`, `model`, `piiCounts`, `status` (`sent`, `blocked` or `failed`), `reasonCode` and `timestamp`. Rows are append-only (a Postgres trigger rejects updates and deletes) and never store message text or raw PII. Blocked validation requests keep only the owner, key, target provider/model, status, safe reason code and time; rejected values are not stored. Operational failures return 5xx (`502` for model errors), validation blocks return 400, and malformed bodies return a sanitized 422. App logs are JSON lines on stdout with a per-request `X-Request-ID`, timings and safe event fields; no message text, bodies, query strings or exception messages are logged.
+Every authenticated chat call writes exactly one audit row with `ownerUserId`, `apiKeyId`, `endUserId`, `purpose`, `consentRef`, `provider`, `model`, `piiCounts`, `status` (`sent`, `blocked`, `failed` or `erased`), `reasonCode` and `timestamp`. Rows are append-only (a Postgres trigger rejects updates and deletes) and never store message text or raw PII. Erasure appends an `erased` marker row; earlier rows for that owner and end user are hidden from `GET /api/audit` but retained in the table per DPDP Rule 8(3), and new calls after erasure are recorded normally. Another owner's erase call does not affect this owner's rows. Blocked validation requests keep only the owner, key, target provider/model, status, safe reason code and time; rejected values are not stored. Operational failures return 5xx (`502` for model errors), validation blocks return 400, and malformed bodies return a sanitized 422. App logs are JSON lines on stdout with a per-request `X-Request-ID`, timings and safe event fields; no message text, bodies, query strings or exception messages are logged.
 
 ### Purpose and consent references (claimed basis, not verified)
 

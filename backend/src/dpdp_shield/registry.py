@@ -20,6 +20,7 @@ from dpdp_shield.adapters.llm.fake import FakeLLM
 from dpdp_shield.adapters.llm.groq import GroqLLM
 from dpdp_shield.adapters.stores.api_keys import PostgresApiKeyStore
 from dpdp_shield.adapters.stores.audit import PostgresAuditLog
+from dpdp_shield.adapters.stores.erasure import PostgresErasureStore
 from dpdp_shield.adapters.stores.users import PostgresUserStore
 from dpdp_shield.core.config import Settings
 from dpdp_shield.domain.ports import (
@@ -27,6 +28,7 @@ from dpdp_shield.domain.ports import (
     ApiKeyStore,
     AuditLog,
     Detector,
+    ErasureStore,
     UserStore,
 )
 
@@ -94,3 +96,19 @@ def build_api_key_store(settings: Settings, session: Session) -> ApiKeyStore:
 def build_user_store(settings: Settings, session: Session) -> UserStore:
     """Build the user store with an injected DB session."""
     return PostgresUserStore(session=session)
+
+
+def build_erasure_stores(
+    settings: Settings,
+    session: Session,
+    api_key_id: uuid.UUID,
+    owner_user_id: uuid.UUID,
+) -> list[ErasureStore]:
+    """Build all erasure stores for one owner/key scope."""
+    return [
+        PostgresErasureStore(
+            session=session,
+            owner_user_id=owner_user_id,
+            api_key_id=api_key_id,
+        )
+    ]

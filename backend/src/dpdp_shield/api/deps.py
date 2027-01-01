@@ -26,12 +26,14 @@ from dpdp_shield.domain.ports import (
     ApiKeyStore,
     AuditLog,
     Detector,
+    ErasureStore,
     UserStore,
 )
 from dpdp_shield.registry import (
     build_api_key_store,
     build_audit_log,
     build_detectors,
+    build_erasure_stores,
     build_llm,
     build_user_store,
     configured_llm_target,
@@ -149,6 +151,19 @@ def get_api_key_principal(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return ApiKeyPrincipal(api_key_id=api_key_id, owner_user_id=owner_user_id)
+
+
+def get_erasure_stores(
+    settings: Annotated[Settings, Depends(get_settings)],
+    session: Annotated[Session, Depends(get_db)],
+    principal: Annotated[ApiKeyPrincipal, Depends(get_api_key_principal)],
+) -> list[ErasureStore]:
+    return build_erasure_stores(
+        settings,
+        session,
+        principal.api_key_id,
+        principal.owner_user_id,
+    )
 
 
 def get_api_key_id(

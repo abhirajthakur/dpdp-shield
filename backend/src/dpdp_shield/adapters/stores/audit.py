@@ -8,12 +8,33 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from dpdp_shield.adapters.stores.models.audit import AuditLog as AuditLogRow
 from dpdp_shield.domain.models import AuditEntry, PiiCount
 from dpdp_shield.domain.ports import AuditLog
+
+
+def latest_erasure_cutoffs(
+    session: Session,
+    owner_user_id: uuid.UUID,
+) -> dict[str, int]:
+    """Return each erased end user's latest erasure marker audit row ID."""
+    rows = session.execute(
+        select(AuditLogRow.end_user_id, func.max(AuditLogRow.id))
+        .where(
+            AuditLogRow.owner_user_id == owner_user_id,
+            AuditLogRow.status == "erased",
+            AuditLogRow.end_user_id.is_not(None),
+        )
+        .group_by(AuditLogRow.end_user_id)
+    ).all()
+    return {
+        end_user_id: int(max_id)
+        for end_user_id, max_id in rows
+        if end_user_id is not None and max_id is not None
+    }
 
 
 class PostgresAuditLog(AuditLog):
@@ -57,13 +78,34 @@ class PostgresAuditLog(AuditLog):
         self._session.commit()
 
     def entries_for_key(self, end_user_id: str | None = None) -> list[AuditEntry]:
-        """Return entries for this API key, newest first."""
+        """Return visible entries for this API key, newest first.
+
+        Earlier rows for an end user erased by the same owner stay in the
+        append-only table but are hidden from this read.
+        """
+        cutoffs = latest_erasure_cutoffs(self._session, self._owner_user_id)
+
         statement = select(AuditLogRow).where(
             AuditLogRow.api_key_id == self._api_key_id,
             AuditLogRow.owner_user_id == self._owner_user_id,
         )
         if end_user_id is not None:
             statement = statement.where(AuditLogRow.end_user_id == end_user_id)
+            cutoff = cutoffs.get(end_user_id)
+            if cutoff is not None:
+                statement = statement.where(AuditLogRow.id >= cutoff)
+        elif cutoffs:
+            hidden = [
+                and_(AuditLogRow.end_user_id == uid, AuditLogRow.id < cutoff)
+                for uid, cutoff in cutoffs.items()
+            ]
+            # Blocked/failed rows without an end user are never hidden by a
+            # cutoff for some other end user (SQL three-valued logic would
+            # otherwise drop NULL end_user_id rows).
+            statement = statement.where(
+                or_(AuditLogRow.end_user_id.is_(None), ~or_(*hidden))
+            )
+
         statement = statement.order_by(
             AuditLogRow.timestamp.desc(),
             AuditLogRow.id.desc(),
