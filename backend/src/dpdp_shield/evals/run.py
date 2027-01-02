@@ -18,6 +18,12 @@ from dpdp_shield.core.config import settings
 from dpdp_shield.domain.models import Span
 from dpdp_shield.evals.metrics import PredSpan, evaluate_kind
 from dpdp_shield.evals.presidio import analyze, is_available
+from dpdp_shield.evals.recall_guard import (
+    BASELINE_PATH,
+    BaselineError,
+    find_recall_regressions,
+    load_recall_baseline,
+)
 from dpdp_shield.registry import build_detectors
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
@@ -100,6 +106,41 @@ def print_table(title: str, results: dict[str, dict]) -> None:
         )
 
 
+def check_dev_recall(results: dict[str, dict], baseline_path: Path) -> int:
+    """Compare per-type dev recall with a stored baseline; return exit code."""
+    try:
+        baseline = load_recall_baseline(baseline_path)
+    except BaselineError as exc:
+        print(f"\nRecall check failed: {exc}")
+        return 1
+
+    regressions = find_recall_regressions(results, baseline)
+    print("\nDev recall baseline check")
+    print(f"{'kind':<10} {'baseline':>10} {'current':>10} {'status':>10}")
+    for kind in sorted(set(baseline) | set(results)):
+        expected = baseline.get(kind)
+        current = results.get(kind, {}).get("recall")
+        if expected is None or current is None or current < expected:
+            status = "FAIL"
+        else:
+            status = "ok"
+        expected_text = f"{expected:.4f}" if expected is not None else "missing"
+        current_text = f"{current:.4f}" if current is not None else "missing"
+        print(f"{kind:<10} {expected_text:>10} {current_text:>10} {status:>10}")
+
+    if regressions:
+        failed = ", ".join(
+            f"{item.kind} "
+            f"(baseline={item.baseline_recall}, current={item.current_recall})"
+            for item in regressions
+        )
+        print(f"\nRecall regression detected: {failed}")
+        return 1
+
+    print("\nRecall check passed: no PII type dropped below baseline.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score PII detection recall/precision")
     parser.add_argument("--set", default="dev", help="Dataset name (dev)")
@@ -108,7 +149,20 @@ def main() -> None:
         choices=["presidio"],
         help="Optional local baseline to also score",
     )
+    parser.add_argument(
+        "--check-recall",
+        action="store_true",
+        help="Fail if any dev PII type recall drops below the stored baseline",
+    )
+    parser.add_argument(
+        "--baseline-file",
+        type=Path,
+        default=BASELINE_PATH,
+        help="Path to the stored dev recall baseline JSON",
+    )
     args = parser.parse_args()
+    if args.check_recall and args.set != "dev":
+        parser.error("--check-recall only supports --set dev")
 
     detectors = build_detectors(settings)
     messages = load_gold(DEV_FILE)
@@ -134,6 +188,11 @@ def main() -> None:
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(f"\nReport saved to {report_path}")
+
+    if args.check_recall:
+        exit_code = check_dev_recall(ours, args.baseline_file)
+        if exit_code:
+            raise SystemExit(exit_code)
 
 
 if __name__ == "__main__":

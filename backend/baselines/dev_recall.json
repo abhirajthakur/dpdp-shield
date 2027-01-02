@@ -1,0 +1,11 @@
+{
+  "set": "dev",
+  "recall": {
+    "aadhaar": 1.0,
+    "bank": 1.0,
+    "email": 1.0,
+    "pan": 1.0,
+    "phone": 1.0,
+    "upi": 1.0
+  }
+}
