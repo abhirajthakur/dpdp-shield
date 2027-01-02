@@ -22,16 +22,11 @@ class UserStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def get_user_by_session_token(self, session_token: str) -> uuid.UUID | None:
-        """Return the ``user_id`` that owns ``session_token``, or ``None``."""
+    def get_password_hash(self, user_id: uuid.UUID) -> str | None:
+        """Return the stored password hash for ``user_id``, or ``None``."""
         raise NotImplementedError
 
     @abstractmethod
-    def create_user(self, email: str, password_hash: str) -> User:
-        """Create a new user with ``email`` and ``password_hash``."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def verify_password(self, email: str, password: str) -> uuid.UUID | None:
-        """Verify email+password, return ``user_id`` or ``None``."""
+    def create_user(self, email: str, password_hash: str | None) -> User:
+        """Create a new user with ``email`` and optional ``password_hash``."""
         raise NotImplementedError

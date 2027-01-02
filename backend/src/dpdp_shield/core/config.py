@@ -41,6 +41,21 @@ class Settings(BaseSettings):
         "account_complaint",
     ]
 
+    # Browser session authentication
+    session_cookie_name: str = "dpdp_session"
+    session_idle_timeout_minutes: int = 60
+    session_max_lifetime_hours: int = 168
+    allowed_origins: list[str] = ["http://localhost:5173"]
+
+    # In-memory auth rate limits (per client IP and endpoint)
+    auth_login_rate_limit: int = 10
+    auth_signup_rate_limit: int = 5
+    auth_rate_limit_window_seconds: int = 60
+
+    def is_local_development(self) -> bool:
+        """Return whether cookies may omit ``Secure`` for local development."""
+        return self.environment.strip().lower() in {"development", "local"}
+
 
 @lru_cache
 def get_settings() -> Settings:

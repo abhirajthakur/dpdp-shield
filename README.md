@@ -42,19 +42,21 @@ FastAPI route (deps -> registry)
 reply returned to the app (standard OpenAI response on /v1)
 
 Separate path:
-POST /api/users/signup {email, password} -> create internal user
-POST /api/users/signin {email, password} -> verify credentials and rotate session token
-GET /api/users/me                         -> current user info (session token required)
-/api/api-keys*                            -> manage dpk_ API keys (session token required)
+POST /auth/signup {email, password}       -> create internal user + session cookie
+POST /auth/login {email, password}        -> verify credentials + session cookie
+POST /auth/logout                         -> revoke session immediately + clear cookie
+GET /auth/me                              -> current user info (session cookie required)
+/api/api-keys*                            -> manage dpk_ API keys (session cookie required)
 DELETE /api/end-users/{endUserId}         -> erase an end user's audit view (API key required)
 ```
 
-API surface (all endpoints except `/health` and `/users/signup`/`/users/signin` require `Authorization: Bearer <token>`):
+API surface (public endpoints are `/health`, `/auth/signup` and `/auth/login`; account and API-key endpoints use the session cookie, while chat, audit and erasure use `Authorization: Bearer <dpk_...>`):
 
-- `POST /api/users/signup` — public; create user with email+password
-- `POST /api/users/signin` — public; verify email+password and rotate the session token
-- `GET /api/users/me` — session token; returns `{userId, email}`
-- `POST/GET/DELETE /api/api-keys*` — session token; create, list and revoke `dpk_` API keys (raw key shown once)
+- `POST /auth/signup` — public; create user with email+password and set a session cookie
+- `POST /auth/login` — public; verify email+password and set a session cookie (wrong email and wrong password return the same `401` message)
+- `POST /auth/logout` — session cookie; delete the server-side session immediately and clear the cookie
+- `GET /auth/me` — session cookie; returns `{userId, email}`; expired or idle sessions return `401`
+- `POST/GET/DELETE /api/api-keys*` — session cookie; create, list and revoke `dpk_` API keys (raw key shown once); mutations reject untrusted `Origin` headers
 - `POST /api/chat` — API key (`dpk_...`); demo route; body `{endUserId, purpose, consentRef, message}`; adds the bank-support system prompt and returns `{reply, decision, tokensCount, maskingMs, spans}` where each span has `{start, end, kind, token}` using UTF-16 code-unit offsets into the original message
 - `POST /v1/chat/completions` — API key (`dpk_...`); OpenAI-compatible product route; headers `X-End-User-Id`, `X-Purpose`, `X-Consent-Ref`; masks every system, history and user message, returns a standard OpenAI response with values restored, and rejects streaming or unsupported message content/fields with 422 instead of passing them through
 - `GET /api/audit?endUserId=...` — API key (`dpk_...`); newest-first audit metadata for the key's scope; optional `endUserId` filter; `endUserId` can be omitted to list all rows for the key
@@ -81,6 +83,8 @@ Allowed purposes come from `ALLOWED_PURPOSES` in settings (see `.env.example`). 
 
 API keys start with `dpk_`, are generated with `secrets.token_urlsafe(32)`, stored as SHA-256 hashes in Postgres, and scoped by a unique UUID `api_key_id`. The key `name` is a non-unique label; the UUID is the data boundary. Audit rows carry `api_key_id`, so one key cannot read or audit another key's users. Vault storage has been removed -- token mapping is in-memory per request.
 
+Passwords are hashed with Argon2id. Login sessions use a random opaque token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` outside local development); only the token's SHA-256 hash is stored in the `sessions` table. Idle and maximum session lifetimes come from settings (`SESSION_IDLE_TIMEOUT_MINUTES`, `SESSION_MAX_LIFETIME_HOURS`). Login and signup are rate limited in memory per client IP, and cookie-authenticated mutations check `Origin` against `ALLOWED_ORIGINS`. There is no email verification or password reset flow.
+
 Manage keys with the CLI:
 
 ```bash
@@ -91,7 +95,7 @@ uv run python -m dpdp_shield.cli create-key --user-id <user-uuid> support-app
 uv run python -m dpdp_shield.cli revoke-key <apiKeyId>
 ```
 
-Storage/adapters: Postgres (Docker Compose + Alembic migrations) for users, hashed API keys and the audit log, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
+Storage/adapters: Postgres (Docker Compose + Alembic migrations) for users, sessions, hashed API keys and the audit log, and Groq or `FakeLLM` for the model. Frontend: React, Vite, TypeScript, Tailwind.
 
 ## Eval table (Before -> After)
 
@@ -136,6 +140,7 @@ Decisions:
 - Serve one shared pipeline behind two thin routes: `/v1/chat/completions` for real apps using the OpenAI client and `/api/chat` for the demo screen that needs decision and token details.
 - Keep adapters behind domain ports, built only through `registry.py` and injected into routes with FastAPI `Depends`. Store adapters share a request-scoped SQLAlchemy session yielded from `core/database.py`.
 - API key authentication uses SHA-256 hashes with a unique index; revocation sets `revoked_at` and is immediate.
+- Developer accounts use Argon2id passwords and server-side sessions (hashed random tokens in an `HttpOnly` cookie), not JWT or a hosted auth provider.
 
 Three things to improve next:
 
@@ -167,7 +172,7 @@ Hard limits:
 - Never open, print or tune against the held-out set.
 - Never claim legal compliance; this project is **DPDP-aligned** only.
 
-Out of scope for v1: names and addresses, trained NER, login, Redis, Kubernetes, streaming (stream requests are rejected, not downgraded), multimodal message content.
+Auth limits: no email verification and no password reset. Out of scope for v1: names and addresses, trained NER, OAuth/SSO (email+password accounts only), Redis, Kubernetes, streaming (stream requests are rejected, not downgraded), multimodal message content.
 
 ## Run locally
 
@@ -198,6 +203,23 @@ pnpm lint
 
 The held-out set is not part of normal development runs; run it only when explicitly requested.
 
+## CI and dev recall guard
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and pull requests:
+
+- backend lint (`ruff`) and tests (`pytest`) against a Postgres 17 service with `LLM_PROVIDER=fake`
+- frontend lint and build
+- the dev eval recall guard
+
+The guard runs:
+
+```bash
+cd backend
+uv run python -m dpdp_shield.evals.run --set dev --check-recall
+```
+
+It compares each PII type's dev recall with the tracked baseline in `backend/baselines/dev_recall.json`. A drop in any type's recall fails the workflow. CI uses fake LLM settings only, loads no secrets and never reads the held-out set. Update the baseline only as a deliberate, reviewed change when detector behaviour is intentionally improved or changed.
+
 ## Project layout
 
 ```text
@@ -205,14 +227,15 @@ backend/
   src/dpdp_shield/
     core/            config.py, database.py, logging.py, normalizer.py
     domain/          models.py, ports/
-    services/        pipeline.py, tokenizer.py, erasure.py, auth.py, user.py
-    adapters/        detectors/, llm/, stores/ (models/, audit.py, api_keys.py, users.py)
-    evals/           run.py, metrics.py, presidio.py
+    services/        pipeline.py, tokenizer.py, erasure.py, auth.py, user.py, session.py
+    adapters/        detectors/, llm/, security/, rate_limit.py, stores/ (models/, audit.py, api_keys.py, sessions.py, users.py)
+    evals/           run.py, metrics.py, presidio.py, recall_guard.py
     api/             app.py, deps.py, audit_recorder.py, chat_results.py, schemas/, routes/
     cli.py           CLI for creating and revoking hashed API keys
     registry.py      builds adapters from settings and the DB session
   migrations/        Alembic migrations (alembic.ini at backend root)
   data/              dev/, heldout/
+  baselines/         tracked dev recall baseline
   reports/           saved reports (git-ignored)
   tests/
 frontend/src/        App.tsx, api.ts, main.tsx, index.css

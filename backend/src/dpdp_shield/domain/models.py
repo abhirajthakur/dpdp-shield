@@ -102,6 +102,17 @@ class User:
 
 
 @dataclass(frozen=True)
+class UserSession:
+    """A server-side browser session for an internal platform user."""
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    created_at: datetime
+    last_seen_at: datetime
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
 class ChatMessage:
     """One message in an OpenAI-style chat conversation."""
 

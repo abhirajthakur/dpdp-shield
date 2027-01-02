@@ -1,18 +1,18 @@
-"""User service: signup and signin logic."""
+"""User service: signup and login credential checks."""
 
 from __future__ import annotations
 
-import uuid
-
-from dpdp_shield.domain.ports import UserStore
+from dpdp_shield.domain.models import User
+from dpdp_shield.domain.ports import PasswordHasher, UserStore
 
 
 def signup_user(
     user_store: UserStore,
+    password_hasher: PasswordHasher,
     email: str,
     password: str,
-) -> uuid.UUID:
-    """Create a new user, returning ``user_id``."""
+) -> User:
+    """Create a new user with an Argon2id password hash, returning the user."""
     clean_email = email.lower().strip()
     if not clean_email:
         raise ValueError("email is required")
@@ -23,31 +23,25 @@ def signup_user(
     if existing is not None:
         raise ValueError("user already exists")
 
-    user = user_store.create_user(clean_email, _hash_password(password))
-    return user.id
+    password_hash = password_hasher.hash(password)
+    return user_store.create_user(clean_email, password_hash)
 
 
-def signin_user(
+def authenticate_user(
     user_store: UserStore,
+    password_hasher: PasswordHasher,
     email: str,
     password: str,
-) -> uuid.UUID:
-    """Look up user by email and verify password.
+) -> User | None:
+    """Return the user for valid credentials, otherwise ``None``.
 
-    Returns ``user_id``. A new session token is generated on success.
+    Unknown emails still perform a password-verification check to reduce
+    timing differences.
     """
     clean_email = email.lower().strip()
-    if not clean_email:
-        raise ValueError("email is required")
-
-    user_id = user_store.verify_password(clean_email, password)
-    if user_id is None:
-        raise ValueError("user not found or wrong password")
-    return user_id
-
-
-def _hash_password(password: str) -> str:
-    """Return the SHA-256 hex digest of a password."""
-    import hashlib
-
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    user = user_store.get_user_by_email(clean_email) if clean_email else None
+    password_hash = user_store.get_password_hash(user.id) if user else None
+    valid = password_hasher.verify(password, password_hash)
+    if user is None or not valid:
+        return None
+    return user

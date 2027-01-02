@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
@@ -27,17 +28,24 @@ from dpdp_shield.domain.ports import (
     AuditLog,
     Detector,
     ErasureStore,
+    PasswordHasher,
+    RateLimiter,
+    SessionStore,
     UserStore,
 )
 from dpdp_shield.registry import (
     build_api_key_store,
     build_audit_log,
+    build_auth_rate_limiter,
     build_detectors,
     build_erasure_stores,
     build_llm,
+    build_password_hasher,
+    build_session_store,
     build_user_store,
     configured_llm_target,
 )
+from dpdp_shield.services.session import resolve_session
 
 
 def _error_response(code: str, message: str) -> dict:
@@ -66,48 +74,67 @@ def get_user_store(
     return build_user_store(settings, session)
 
 
-def get_current_user(
-    authorization: Annotated[str | None, Header()] = None,
-    key_store: Annotated[ApiKeyStore | None, Depends(get_api_key_store)] = None,
-    user_store: Annotated[UserStore | None, Depends(get_user_store)] = None,
-) -> User:
-    """Authenticate via ``Authorization: Bearer <session_token>`` and return the user.
+def get_session_store(
+    settings: Annotated[Settings, Depends(get_settings)],
+    session: Annotated[Session, Depends(get_db)],
+) -> SessionStore:
+    return build_session_store(settings, session)
 
-    Returns ``401`` for missing or invalid session token.
+
+def get_password_hasher(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> PasswordHasher:
+    return build_password_hasher(settings)
+
+
+def get_auth_rate_limiter(request: Request) -> RateLimiter:
+    limiter = getattr(request.app.state, "auth_rate_limiter", None)
+    if limiter is None:
+        limiter = build_auth_rate_limiter(get_settings())
+        request.app.state.auth_rate_limiter = limiter
+    return limiter
+
+
+def require_allowed_origin(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> None:
+    """Reject cookies-based mutations carrying an untrusted ``Origin``."""
+    origin = request.headers.get("origin")
+    if origin is not None and origin not in settings.allowed_origins:
+        raise HTTPException(
+            status_code=403,
+            detail=_error_response("forbidden_origin", "Origin is not allowed"),
+        )
+
+
+def get_current_user(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+    user_store: Annotated[UserStore, Depends(get_user_store)],
+    session_store: Annotated[SessionStore, Depends(get_session_store)],
+) -> User:
+    """Authenticate the session cookie and return the current user.
+
+    Returns ``401`` for missing, invalid, expired or idle sessions.
     """
-    if not authorization:
+    token = request.cookies.get(settings.session_cookie_name)
+    session = resolve_session(
+        session_store,
+        token,
+        timedelta(minutes=settings.session_idle_timeout_minutes),
+    )
+    if session is None:
         raise HTTPException(
             status_code=401,
             detail=_error_response("unauthorized", "Authentication is required"),
-            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    scheme, _, token = authorization.partition(" ")
-    token = token.strip()
-    if scheme.lower() != "bearer" or not token:
-        raise HTTPException(
-            status_code=401,
-            detail=_error_response("unauthorized", "Invalid Authorization header"),
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    assert key_store is not None
-    assert user_store is not None
-
-    user_id = user_store.get_user_by_session_token(token)
-    if user_id is None:
-        raise HTTPException(
-            status_code=401,
-            detail=_error_response("unauthorized", "Invalid session token"),
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    user = user_store.get_user_by_id(user_id)
+    user = user_store.get_user_by_id(session.user_id)
     if user is None:
         raise HTTPException(
             status_code=401,
-            detail=_error_response("unauthorized", "User not found"),
-            headers={"WWW-Authenticate": "Bearer"},
+            detail=_error_response("unauthorized", "Authentication is required"),
         )
     return user
 

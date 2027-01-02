@@ -17,8 +17,8 @@ from dpdp_shield.api.schemas.api_keys import (
 )
 from dpdp_shield.api.schemas.audit import AuditEntryResponse
 from dpdp_shield.api.schemas.auth import (
-    SigninRequest,
-    SigninResponse,
+    LoginRequest,
+    LoginResponse,
     SignupRequest,
     SignupResponse,
     UserResponse,
@@ -61,11 +61,11 @@ __all__ = [
     "ErasureReceiptResponse",
     "ErrorDetail",
     "ErrorResponse",
+    "LoginRequest",
+    "LoginResponse",
     "MaskedSpanResponse",
     "RetainedRecordResponse",
     "RevokeApiKeyRequest",
-    "SigninRequest",
-    "SigninResponse",
     "SignupRequest",
     "SignupResponse",
     "UserResponse",

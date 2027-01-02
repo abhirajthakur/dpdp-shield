@@ -1,4 +1,4 @@
-"""User authentication schemas: signup, signin, me."""
+"""User authentication schemas: signup, login, me."""
 
 from __future__ import annotations
 
@@ -15,12 +15,12 @@ class SignupResponse(BaseSchema):
     email: str
 
 
-class SigninRequest(BaseSchema):
+class LoginRequest(BaseSchema):
     email: str
     password: str
 
 
-class SigninResponse(BaseSchema):
+class LoginResponse(BaseSchema):
     userId: str
     email: str
 

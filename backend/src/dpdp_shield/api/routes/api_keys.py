@@ -1,6 +1,6 @@
 """API key routes: create, list, revoke API keys.
 
-Authenticated by Bearer session token.
+Authenticated by the session cookie. Mutating routes check Origin.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from dpdp_shield.api.deps import (
     get_api_key_store,
     get_current_user,
+    require_allowed_origin,
 )
 from dpdp_shield.api.schemas import (
     ApiKeyCreateRequest,
@@ -32,6 +33,7 @@ router = APIRouter(tags=["api-keys"])
 def create_key(
     request: ApiKeyCreateRequest,
     _user: Annotated[User, Depends(get_current_user)],
+    _origin: Annotated[None, Depends(require_allowed_origin)],
     key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
 ) -> ApiKeyCreateResponse:
     """Create a new API key for the authenticated user.
@@ -67,6 +69,7 @@ def list_keys(
 def revoke_key(
     key_id: str,
     _user: Annotated[User, Depends(get_current_user)],
+    _origin: Annotated[None, Depends(require_allowed_origin)],
     key_store: Annotated[ApiKeyStore, Depends(get_api_key_store)],
 ) -> None:
     """Revoke an API key owned by the authenticated user."""

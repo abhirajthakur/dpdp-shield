@@ -10,18 +10,20 @@ from typing import cast
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from dpdp_shield.adapters.stores.api_keys import PostgresApiKeyStore
 from dpdp_shield.adapters.stores.audit import PostgresAuditLog
 from dpdp_shield.adapters.stores.models.users import User as UserRow
+from dpdp_shield.adapters.stores.sessions import PostgresSessionStore
 from dpdp_shield.adapters.stores.users import PostgresUserStore
 from dpdp_shield.core.config import get_settings
 from dpdp_shield.registry import (
     build_api_key_store,
     build_audit_log,
+    build_session_store,
     build_user_store,
 )
 
@@ -56,7 +58,7 @@ def db_session(test_engine: Engine) -> Iterator[Session]:
     with test_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE api_keys, audit_log, users "
+                "TRUNCATE TABLE sessions, api_keys, audit_log, users "
                 "RESTART IDENTITY CASCADE"
             )
         )
@@ -74,7 +76,7 @@ def db_session(test_engine: Engine) -> Iterator[Session]:
         with test_engine.begin() as conn:
             conn.execute(
                 text(
-                    "TRUNCATE TABLE api_keys, audit_log, users "
+                    "TRUNCATE TABLE sessions, api_keys, audit_log, users "
                     "RESTART IDENTITY CASCADE"
                 )
             )
@@ -120,15 +122,12 @@ def raw_api_key(db_session: Session, user_id: str) -> str:
 
 
 @pytest.fixture
-def session_token(db_session: Session, user_id: str) -> str:
-    """Create a test session token for the user."""
-    uid = uuid.UUID(user_id)
-    token = f"test-session-{uid}"
-    row = db_session.scalar(select(UserRow).where(UserRow.id == uid))
-    if row:
-        row.session_token = token
-        db_session.commit()
-    return token
+def session_store(db_session: Session) -> PostgresSessionStore:
+    """Return a Postgres session store using the test session."""
+    return cast(
+        PostgresSessionStore,
+        build_session_store(get_settings(), db_session),
+    )
 
 
 @pytest.fixture
